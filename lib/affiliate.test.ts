@@ -20,6 +20,7 @@ import {
   resolveAffiliateQuery,
   rowsFromHashes,
   statsAccess,
+  usesExactOutbound,
   type AffiliateClick,
 } from './affiliate';
 import { clickCommands } from './affiliate-store';
@@ -107,6 +108,15 @@ describe('resolveAffiliateQuery', () => {
   it('uses s when utm_source is present but empty', () => {
     const query = resolveAffiliateQuery(new URLSearchParams([['utm_source', ' \u0000 '], ['s', 'tt']]));
     assert.equal(query.utm.utm_source, 'tt');
+  });
+});
+
+describe('usesExactOutbound', () => {
+  it('keeps a promo path with & and no ?, and appends UTMs otherwise', () => {
+    assert.equal(usesExactOutbound(TANGEM_PROMO), true);
+    assert.equal(usesExactOutbound(TANGEM_BASE), false);
+    assert.equal(usesExactOutbound('https://example.com/path?utm_source=qe'), false);
+    assert.equal(usesExactOutbound('https://example.com/path?a=1&b=2'), false);
   });
 });
 
@@ -258,17 +268,19 @@ describe('performAffiliateRedirect', () => {
     }
   });
 
-  it('sends the exact Tangem URL for the injected clock and never appends utm', async () => {
+  it('sends the exact Tangem promo URL before the cutoff and appends explicit UTMs after it', async () => {
+    const after =
+      'https://tangem.com/invite/DanielMihai?utm_source=qe&utm_medium=social&utm_campaign=bf';
     const cases = [
-      ['2026-11-27T10:35:00.000Z', TANGEM_PROMO],
-      ['2026-11-30T23:59:58.000Z', TANGEM_PROMO],
-      ['2026-11-30T23:59:59.000Z', TANGEM_PROMO],
-      ['2026-11-30T23:59:59.999Z', TANGEM_PROMO],
-      ['2026-12-01T00:00:00.000Z', TANGEM_BASE],
-      ['2026-12-01T00:00:01.000Z', TANGEM_BASE],
+      ['2026-11-27T10:35:00.000Z', TANGEM_PROMO, TANGEM_PROMO],
+      ['2026-11-30T23:59:58.000Z', TANGEM_PROMO, TANGEM_PROMO],
+      ['2026-11-30T23:59:59.000Z', TANGEM_PROMO, TANGEM_PROMO],
+      ['2026-11-30T23:59:59.999Z', TANGEM_PROMO, TANGEM_PROMO],
+      ['2026-12-01T00:00:00.000Z', TANGEM_BASE, after],
+      ['2026-12-01T00:00:01.000Z', TANGEM_BASE, after],
     ] as const;
 
-    for (const [iso, location] of cases) {
+    for (const [iso, destination, location] of cases) {
       let recorded: AffiliateClick | undefined;
       const outcome = await performAffiliateRedirect({
         slug: 'Tangem',
@@ -284,25 +296,29 @@ describe('performAffiliateRedirect', () => {
       assert.equal(outcome.status, 302, iso);
       if (outcome.status !== 302) continue;
       assert.equal(outcome.location, location, iso);
-      assert.equal(outcome.location.includes('utm_'), false, iso);
-      assert.equal(outcome.location.includes('?'), false, iso);
-      assert.equal(outcome.location.includes('%'), false, iso);
+      if (destination === TANGEM_PROMO) {
+        assert.equal(outcome.location.includes('utm_'), false, iso);
+        assert.equal(outcome.location.includes('?'), false, iso);
+        assert.equal(outcome.location.includes('%'), false, iso);
+      }
       assert.ok(recorded, iso);
-      assert.equal(recorded.destination, location, iso);
+      assert.equal(recorded.destination, destination, iso);
       assert.equal(recorded.outbound, location, iso);
       assert.equal(recorded.utm.utm_source, 'qe', iso);
       assert.equal(recorded.ref, 'abc', iso);
     }
   });
 
-  it('records ?s=qe and ?s=sc on Tangem without leaking them onto the partner URL', async () => {
-    const windows = [
-      ['2026-11-30T23:59:59.000Z', TANGEM_PROMO],
-      ['2026-12-01T00:00:00.000Z', TANGEM_BASE],
-    ] as const;
+  it('records ?s= on Tangem and appends utm_source only after the cutoff', async () => {
+    const before = '2026-11-30T23:59:59.000Z';
+    const after = '2026-12-01T00:00:00.000Z';
 
     for (const source of ['qe', 'sc', 'x', 'yt']) {
-      for (const [iso, location] of windows) {
+      for (const iso of [before, after]) {
+        const promo = iso === before;
+        const location = promo
+          ? TANGEM_PROMO
+          : `https://tangem.com/invite/DanielMihai?utm_source=${source}&utm_medium=referral&utm_campaign=affiliate&utm_content=bio`;
         let recorded: AffiliateClick | undefined;
         const outcome = await performAffiliateRedirect({
           slug: 'tangem',
@@ -315,14 +331,21 @@ describe('performAffiliateRedirect', () => {
             recorded = click;
           },
         });
-        assert.equal(outcome.status, 302);
+        assert.equal(outcome.status, 302, `${iso} ${source}`);
         if (outcome.status !== 302) continue;
-        assert.equal(outcome.location, location);
-        assert.equal(outcome.location.includes('utm_'), false);
-        assert.equal(outcome.location.includes(source), false);
-        assert.ok(recorded);
+        assert.equal(outcome.location, location, `${iso} ${source}`);
+        if (promo) {
+          assert.equal(outcome.location.includes('utm_'), false, source);
+          assert.equal(outcome.location.includes('?'), false, source);
+          assert.equal(outcome.location.includes('%'), false, source);
+          assert.equal(outcome.location.includes(source), false, source);
+        }
+        assert.ok(recorded, source);
         assert.equal(recorded.utm.utm_source, source);
+        assert.equal(recorded.utm.utm_medium, 'referral');
+        assert.equal(recorded.utm.utm_campaign, 'affiliate');
         assert.equal(recorded.utm.utm_content, 'bio');
+        assert.equal(recorded.destination, promo ? TANGEM_PROMO : TANGEM_BASE);
         assert.equal(recorded.outbound, location);
         const sourceCounter = clickCommands(recorded).find(
           (command) => command[0] === 'HINCRBY' && command[2]?.startsWith('s|'),
@@ -333,11 +356,15 @@ describe('performAffiliateRedirect', () => {
   });
 
   it('records ?utm_source=x on Tangem and lets utm_source win over s', async () => {
+    const after =
+      'https://tangem.com/invite/DanielMihai?utm_source=x&utm_medium=referral&utm_campaign=affiliate';
     const cases = [
       ['utm_source=x', 'x', TANGEM_PROMO, '2026-11-30T23:59:59.000Z'],
-      ['utm_source=x', 'x', TANGEM_BASE, '2026-12-01T00:00:00.000Z'],
       ['s=qe&utm_source=x', 'x', TANGEM_PROMO, '2026-11-30T23:59:59.000Z'],
       ['utm_source=x&s=sc', 'x', TANGEM_PROMO, '2026-11-30T23:59:59.000Z'],
+      ['utm_source=x', 'x', after, '2026-12-01T00:00:00.000Z'],
+      ['s=qe&utm_source=x', 'x', after, '2026-12-01T00:00:00.000Z'],
+      ['utm_source=x&s=sc', 'x', after, '2026-12-01T00:00:00.000Z'],
     ] as const;
 
     for (const [search, source, location, iso] of cases) {
@@ -355,11 +382,15 @@ describe('performAffiliateRedirect', () => {
       });
       assert.equal(outcome.status, 302, search);
       if (outcome.status !== 302) continue;
-      assert.equal(outcome.location, location, search);
-      assert.equal(outcome.location.includes('utm_'), false, search);
-      assert.equal(outcome.location.includes('?'), false, search);
+      assert.equal(outcome.location, location, `${iso} ${search}`);
+      if (location === TANGEM_PROMO) {
+        assert.equal(outcome.location.includes('utm_'), false, search);
+        assert.equal(outcome.location.includes('?'), false, search);
+        assert.equal(outcome.location.includes('%'), false, search);
+      }
       assert.ok(recorded, search);
       assert.equal(recorded.utm.utm_source, source, search);
+      assert.equal(recorded.destination, location === TANGEM_PROMO ? TANGEM_PROMO : TANGEM_BASE, search);
       assert.equal(recorded.outbound, location, search);
       const sourceCounter = clickCommands(recorded).find(
         (command) => command[0] === 'HINCRBY' && command[2]?.startsWith('s|'),

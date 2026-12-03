@@ -29,14 +29,20 @@ const TANGEM_PROMO_DESTINATION = 'https://tangem.com/invite/DanielMihai&promocod
 const TANGEM_PROMO_ENDS_AT = Date.parse('2026-12-01T00:00:00.000Z');
 
 /**
- * These partner URLs are copied verbatim into the Location header.
- * Appending utm_* would add "?" or "&" and, on the Tangem promo URL, drop BF2026.
+ * Promo-style paths stay verbatim. There is no slug allow-list.
+ * True only when the path and query after the host contain "&" and do not
+ * contain "?". Appending utm_* would add "?" or "%" and, on the Tangem promo
+ * URL, drop BF2026. Any other destination gets utm_* from buildOutboundUrl.
  * The click still stores utm_source from ?utm_source= or, if that is absent, from ?s=.
  * When both are present, utm_source wins, same as the other slugs.
  */
-const EXACT_OUTBOUND: Partial<Record<AffiliateSlug, true>> = {
-  tangem: true,
-};
+export function usesExactOutbound(destination: string): boolean {
+  const authority = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i.exec(destination);
+  const afterHost = authority ? destination.slice(authority[0].length) : destination;
+  const hashAt = afterHost.indexOf('#');
+  const pathAndQuery = hashAt === -1 ? afterHost : afterHost.slice(0, hashAt);
+  return pathAndQuery.includes('&') && !pathAndQuery.includes('?');
+}
 
 /**
  * Per-request redirects. Tangem's target flips at TANGEM_PROMO_ENDS_AT with no
@@ -292,7 +298,7 @@ export async function performAffiliateRedirect(input: {
   const destination = destinationFor(slug, now);
   if (!destination) return { status: 404 };
   const query = resolveAffiliateQuery(input.searchParams);
-  const outbound = EXACT_OUTBOUND[slug] ? destination : buildOutboundUrl(destination, query.utm);
+  const outbound = usesExactOutbound(destination) ? destination : buildOutboundUrl(destination, query.utm);
   const stamp = bucharestStamp(now);
   const click: AffiliateClick = {
     id: input.newId?.() ?? 'unassigned',

@@ -27,7 +27,13 @@ De la `2026-12-01T00:00:00Z`, destinația este `https://tangem.com/invite/Daniel
 
 `&` din URL-ul de promoție rămâne literă. Nu se înlocuiește cu `?` și nu se encodează ca `%26`. Varianta cu `?` pierde `BF2026`.
 
-Pe Tangem nu se adaugă `utm_*` la `Location`. Un `?utm_source` sau `&utm_source` pe URL-ul Tangem strică promocode-ul. Clickul se numără totuși pe slug și pe sursă. Intră ambele forme: `?s=qe`, `?s=sc`, `?s=yt` și `?utm_source=x` (regula folosită pe X). Dacă sunt amândouă, `utm_source` câștigă, la fel ca la celelalte slug-uri. Valoarea rămâne doar în contor, nu pe `Location`.
+Pe URL-ul de promoție (cu `&promocode=` în path, fără `?`) nu se adaugă `utm_*`. De la `2026-12-01T00:00:00Z` destinația este URL-ul de bază și `utm_*` se adaugă la fel ca la Bybit, OKX și RedotPay, de exemplu:
+
+```text
+https://tangem.com/invite/DanielMihai?utm_source=yt&utm_medium=referral&utm_campaign=affiliate
+```
+
+Se numără ambele forme, `?s=` și `?utm_source=` (`?s=qe`, `?s=sc`, `?s=yt`, `?utm_source=x`). Dacă sunt amândouă, `utm_source` câștigă, la fel ca la celelalte slug-uri.
 
 Răspunsul are `Cache-Control: private, no-store, max-age=0, must-revalidate`, plus `CDN-Cache-Control: no-store` și `Vercel-CDN-Cache-Control: no-store`. Handlerul este `force-dynamic` cu `revalidate = 0`, ca un 302 din promoție să nu rămână în cache după cutoff.
 
