@@ -5,6 +5,7 @@ export const UTM_KEYS = [
   'utm_medium',
   'utm_campaign',
   'utm_content',
+  'utm_term',
 ] as const;
 
 export type UtmKey = (typeof UTM_KEYS)[number];
@@ -91,7 +92,7 @@ export function resolveRequestAttribution(
 
 /**
  * Compact id for Stripe `client_reference_id` (max 200 chars).
- * Shape: `source:x|medium:bio|campaign:consult|content:pin`
+ * Shape: `source:x|medium:bio|campaign:consult|content:pin|term:wallet`
  */
 export function toClientReferenceId(attr: Attribution | undefined): string | undefined {
   if (!hasAttribution(attr) || !attr) return undefined;

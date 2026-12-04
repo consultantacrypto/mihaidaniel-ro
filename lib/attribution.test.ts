@@ -18,13 +18,13 @@ import {
 } from './attribution';
 
 describe('sanitizeAttribution', () => {
-  it('keeps the four UTM fields and drops anything else', () => {
+  it('keeps the UTM fields, including utm_term, and drops anything else', () => {
     const attr = sanitizeAttribution({
       utm_source: 'x',
       utm_medium: 'bio',
       utm_campaign: 'consult',
       utm_content: 'pin-v1',
-      utm_term: 'ignored',
+      utm_term: 'wallet',
       ref: 'nope',
     });
     assert.deepEqual(attr, {
@@ -32,6 +32,7 @@ describe('sanitizeAttribution', () => {
       utm_medium: 'bio',
       utm_campaign: 'consult',
       utm_content: 'pin-v1',
+      utm_term: 'wallet',
     });
   });
 

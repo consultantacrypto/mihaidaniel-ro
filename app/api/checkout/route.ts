@@ -35,11 +35,18 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { type, attribution: rawAttribution, email: rawEmail, locale: rawLocale } = body as {
+    const {
+      type,
+      attribution: rawAttribution,
+      email: rawEmail,
+      locale: rawLocale,
+      start_path: rawStartPath,
+    } = body as {
       type?: unknown;
       attribution?: unknown;
       email?: unknown;
       locale?: unknown;
+      start_path?: unknown;
     };
 
     if (!isCheckoutProductType(type)) {
@@ -75,6 +82,9 @@ export async function POST(request: Request) {
         attribution,
         customerEmail,
         locale,
+        startPath: rawStartPath,
+        referer: request.headers.get('referer'),
+        requestHost: request.headers.get('x-forwarded-host') ?? request.headers.get('host'),
       })
     );
 
