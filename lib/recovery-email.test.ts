@@ -162,7 +162,11 @@ describe('recovery consent metadata', () => {
       recoveryConsent: true,
       recoveryConsentAt: '2026-12-04T12:00:00.000Z',
     });
-    assert.deepEqual(course.metadata, { type: 'course' });
+    assert.equal(course.metadata.type, 'course');
+    assert.equal(course.metadata.business, 'mihaidaniel');
+    assert.equal('recovery_consent' in course.metadata, false);
+    assert.equal('recovery_consent_at' in course.metadata, false);
+    assert.equal('locale' in course.metadata, false);
     assert.equal('consent_collection' in course, false);
   });
 });

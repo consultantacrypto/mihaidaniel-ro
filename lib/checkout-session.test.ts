@@ -89,7 +89,10 @@ describe('buildCheckoutSessionCreateParams', () => {
     assert.equal(params.customer_email, undefined);
     assert.equal(params.after_expiration, undefined);
     assert.equal('consent_collection' in params, false);
-    assert.deepEqual(params.metadata, { type: 'course' });
+    assert.equal(params.metadata.business, 'mihaidaniel');
+    assert.equal('start_path' in params.metadata, false);
+    assert.equal('utm_term' in params.metadata, false);
+    assert.deepEqual(params.metadata, { type: 'course', business: 'mihaidaniel' });
   });
 
   it('adds UTM metadata and a client reference without touching the price', () => {
@@ -219,5 +222,168 @@ describe('buildCheckoutSessionCreateParams', () => {
     assert.equal(romanianCourse.cancel_url, `${BASE}/?canceled=true`);
     assert.equal(englishCourse.locale, 'en');
     assert.equal(romanianCourse.locale, undefined);
+  });
+
+  it('adds business, a sanitized start_path, and utm_term without changing existing metadata', () => {
+    const baseline = buildCheckoutSessionCreateParams({
+      type: 'consultancy',
+      baseUrl: BASE,
+      lineItem,
+      customerEmail: email,
+      attribution: {
+        utm_source: 'x',
+        utm_medium: 'bio',
+        utm_campaign: 'consult',
+        utm_content: 'pin-v1',
+      },
+    });
+    const params = buildCheckoutSessionCreateParams({
+      type: 'consultancy',
+      baseUrl: BASE,
+      lineItem,
+      customerEmail: email,
+      startPath: '/consultanta-crypto?utm_source=x&utm_term=wallet#oferta',
+      referer: 'https://evil.example/stolen?q=1#hash',
+      attribution: {
+        utm_source: 'x',
+        utm_medium: 'bio',
+        utm_campaign: 'consult',
+        utm_content: 'pin-v1',
+        utm_term: '  wallet\n',
+      },
+    });
+
+    assert.equal(params.metadata.business, 'mihaidaniel');
+    assert.equal(params.metadata.start_path, '/consultanta-crypto');
+    assert.equal(params.metadata.start_path?.includes('?'), false);
+    assert.equal(params.metadata.start_path?.includes('#'), false);
+    assert.equal(params.metadata.utm_term, 'wallet');
+    assert.equal(params.metadata.type, baseline.metadata.type);
+    assert.equal(params.metadata.customer_email, baseline.metadata.customer_email);
+    assert.equal(params.metadata.bonus, baseline.metadata.bonus);
+    assert.equal(params.metadata.utm_source, baseline.metadata.utm_source);
+    assert.equal(params.metadata.utm_medium, baseline.metadata.utm_medium);
+    assert.equal(params.metadata.utm_campaign, baseline.metadata.utm_campaign);
+    assert.equal(params.metadata.utm_content, baseline.metadata.utm_content);
+    assert.equal(params.customer_email, email);
+    assert.equal(params.line_items?.[0], lineItem);
+    assert.equal(params.line_items?.[0]?.price, 'price_consultancy');
+    assert.equal(params.success_url, baseline.success_url);
+    assert.equal(params.cancel_url, baseline.cancel_url);
+    assert.equal(params.locale, baseline.locale);
+    assert.equal(params.allow_promotion_codes, true);
+    assert.equal('consent_collection' in params, false);
+    assert.deepEqual(params.after_expiration, baseline.after_expiration);
+    assert.equal(
+      params.client_reference_id,
+      'source:x|medium:bio|campaign:consult|content:pin-v1|term:wallet'
+    );
+    for (const [key, value] of Object.entries(params.metadata)) {
+      assert.ok(key.length <= 40);
+      assert.ok(value.length > 0);
+      assert.ok(value.length <= STRIPE_METADATA_VALUE_MAX);
+    }
+    assert.ok((params.metadata.start_path?.length ?? 0) <= 200);
+
+    const english = buildCheckoutSessionCreateParams({
+      type: 'consultancy',
+      baseUrl: BASE,
+      lineItem,
+      customerEmail: email,
+      locale: 'en',
+      startPath: '/en/consultanta-crypto?x=1',
+      attribution: { utm_term: 'keyword' },
+    });
+    assert.equal(english.locale, 'en');
+    assert.equal(
+      english.success_url,
+      `${BASE}/en/consultanta-crypto?success=true&type=consultancy&session_id={CHECKOUT_SESSION_ID}`
+    );
+    assert.equal(english.cancel_url, `${BASE}/en/consultanta-crypto?canceled=true`);
+    assert.equal(english.metadata.start_path, '/en/consultanta-crypto');
+    assert.equal(english.metadata.utm_term, 'keyword');
+    assert.equal(english.metadata.business, 'mihaidaniel');
+    assert.equal(english.metadata.bonus, CONSULTANCY_BONUS_METADATA);
+    assert.equal(english.metadata.customer_email, email);
+  });
+
+  it('caps start_path at 200 characters and ignores an external referer', () => {
+    const long = buildCheckoutSessionCreateParams({
+      type: 'course',
+      baseUrl: BASE,
+      lineItem: { quantity: 1, price: 'price_course' },
+      startPath: `/${'a'.repeat(250)}?utm_source=x#section`,
+      referer: 'https://evil.example/phish?x=1#y',
+    });
+    assert.equal(long.metadata.start_path, `/${'a'.repeat(199)}`);
+    assert.equal(long.metadata.start_path?.length, 200);
+    assert.equal(long.metadata.start_path?.includes('?'), false);
+    assert.equal(long.metadata.start_path?.includes('#'), false);
+    assert.equal(long.metadata.business, 'mihaidaniel');
+    assert.equal('utm_term' in long.metadata, false);
+    assert.equal(long.metadata.type, 'course');
+    assert.equal('bonus' in long.metadata, false);
+
+    const external = buildCheckoutSessionCreateParams({
+      type: 'consultancy',
+      baseUrl: BASE,
+      lineItem,
+      customerEmail: email,
+      referer: 'https://evil.example/consultanta-crypto?utm_term=leak#top',
+      attribution: { utm_term: '   ' },
+    });
+    assert.equal('start_path' in external.metadata, false);
+    assert.equal('utm_term' in external.metadata, false);
+    assert.equal(external.metadata.business, 'mihaidaniel');
+    assert.equal(external.metadata.customer_email, email);
+    assert.equal(external.metadata.bonus, CONSULTANCY_BONUS_METADATA);
+    assert.equal(external.metadata.type, 'consultancy');
+    assert.equal('utm_source' in external.metadata, false);
+    assert.equal(external.success_url, `${BASE}/consultanta-crypto?success=true&type=consultancy&session_id={CHECKOUT_SESSION_ID}`);
+    assert.equal(external.cancel_url, `${BASE}/consultanta-crypto?canceled=true`);
+    assert.equal('consent_collection' in external, false);
+
+    const fromReferer = buildCheckoutSessionCreateParams({
+      type: 'course',
+      baseUrl: BASE,
+      lineItem: { quantity: 1, price: 'price_course' },
+      referer: 'https://www.mihaidaniel.ro/en/consultanta-crypto?utm_source=x#oferta',
+    });
+    assert.equal(fromReferer.metadata.start_path, '/en/consultanta-crypto');
+
+    const apex = buildCheckoutSessionCreateParams({
+      type: 'course',
+      baseUrl: BASE,
+      lineItem: { quantity: 1, price: 'price_course' },
+      referer: 'https://mihaidaniel.ro/curs?q=1',
+    });
+    assert.equal(apex.metadata.start_path, '/curs');
+
+    const clientWins = buildCheckoutSessionCreateParams({
+      type: 'course',
+      baseUrl: BASE,
+      lineItem: { quantity: 1, price: 'price_course' },
+      startPath: '/consultanta-crypto?from=body#x',
+      referer: 'https://www.mihaidaniel.ro/other?q=1',
+    });
+    assert.equal(clientWins.metadata.start_path, '/consultanta-crypto');
+
+    const preview = buildCheckoutSessionCreateParams({
+      type: 'course',
+      baseUrl: BASE,
+      lineItem: { quantity: 1, price: 'price_course' },
+      requestHost: 'mihaidaniel-ro-git-feature.vercel.app',
+      referer: 'https://mihaidaniel-ro-git-feature.vercel.app/consultanta-crypto?x=1#y',
+    });
+    assert.equal(preview.metadata.start_path, '/consultanta-crypto');
+
+    const foreignHost = buildCheckoutSessionCreateParams({
+      type: 'course',
+      baseUrl: BASE,
+      lineItem: { quantity: 1, price: 'price_course' },
+      requestHost: 'www.mihaidaniel.ro',
+      referer: 'https://other-project.vercel.app/consultanta-crypto',
+    });
+    assert.equal('start_path' in foreignHost.metadata, false);
   });
 });

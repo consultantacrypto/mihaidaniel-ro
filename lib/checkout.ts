@@ -35,6 +35,7 @@ export async function startCheckout(
     console.error('[checkout] UTM capture failed (ignored):', error);
   }
 
+  const startPath = readCheckoutStartPath();
   const response = await fetch('/api/checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -43,6 +44,7 @@ export async function startCheckout(
       attribution,
       ...(email ? { email } : {}),
       ...(options?.locale === 'en' ? { locale: 'en' } : {}),
+      ...(startPath ? { start_path: startPath } : {}),
       ...(options?.recoveryConsent === true ? { recoveryConsent: true } : {}),
     }),
   });
@@ -66,4 +68,12 @@ export async function startCheckout(
   }
 
   window.location.href = data.url;
+}
+
+/** Page that started checkout. Query and hash stay off this value. */
+function readCheckoutStartPath(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const path = window.location.pathname;
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return undefined;
+  return path;
 }
