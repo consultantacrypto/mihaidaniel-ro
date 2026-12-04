@@ -14,7 +14,7 @@ import {
   AlertTriangle,
   Loader2,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { startCheckout } from '@/lib/checkout';
 
 type CourseProps = {
@@ -27,11 +27,12 @@ export default function Course({
   const [isLoading, setIsLoading] = useState(false);
   const t = useTranslations('home.course');
   const tCommon = useTranslations('common');
+  const locale = useLocale() === 'en' ? 'en' : 'ro';
 
   const handleCheckout = async () => {
     setIsLoading(true);
     try {
-      await startCheckout('course', stripeTrackingLabel);
+      await startCheckout('course', stripeTrackingLabel, { locale });
     } catch (error) {
       console.error('[Course] Checkout error:', error);
       alert(

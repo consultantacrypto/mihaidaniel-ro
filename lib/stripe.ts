@@ -17,6 +17,7 @@ export function getStripe(): Stripe {
 }
 
 export type CheckoutProductType = 'course' | 'consultancy';
+export type CheckoutLocale = 'ro' | 'en';
 
 export const CHECKOUT_CURRENCY = 'eur';
 
@@ -35,6 +36,10 @@ export const CHECKOUT_PRODUCTS: Record<
     priceIdEnv: 'STRIPE_PRICE_ID_CONSULTANCY',
   },
 };
+
+export function isCheckoutLocale(value: unknown): value is CheckoutLocale {
+  return value === 'ro' || value === 'en';
+}
 
 /**
  * Preferă Price ID-uri din catalogul Stripe (Live/Test) pentru compatibilitate

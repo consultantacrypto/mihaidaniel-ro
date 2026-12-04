@@ -1,14 +1,17 @@
 'use client';
 
 import { Mail } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import ConsultancyCheckoutButton from '@/components/consultancy/ConsultancyCheckoutButton';
 
 const BOOKING_EMAIL = 'contact@stirilecrypto.ro';
-const BOOKING_SUBJECT = 'Rezervare consultație 1 la 1';
+const BOOKING_SUBJECT = {
+  ro: 'Rezervare consultație 1 la 1',
+  en: 'Book a 1-on-1 consultation',
+} as const;
 
-export function consultancyBookingMailto(): string {
-  return `mailto:${BOOKING_EMAIL}?subject=${encodeURIComponent(BOOKING_SUBJECT)}`;
+export function consultancyBookingMailto(locale: 'ro' | 'en' = 'ro'): string {
+  return `mailto:${BOOKING_EMAIL}?subject=${encodeURIComponent(BOOKING_SUBJECT[locale])}`;
 }
 
 type ConsultancyBookingActionsProps = {
@@ -18,6 +21,7 @@ type ConsultancyBookingActionsProps = {
 export default function ConsultancyBookingActions({
   trackingLabel,
 }: ConsultancyBookingActionsProps) {
+  const locale = useLocale() === 'en' ? 'en' : 'ro';
   const t = useTranslations('consultancyPage.hero');
   const tEmail = useTranslations('consultancyPage.emailCta');
 
@@ -31,7 +35,7 @@ export default function ConsultancyBookingActions({
         trackingLabel={trackingLabel}
       >
         <a
-          href={consultancyBookingMailto()}
+          href={consultancyBookingMailto(locale)}
           aria-label={tEmail('aria')}
           className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-6 py-4 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] hover:border-white/25 text-white font-semibold text-base leading-snug transition-colors"
         >

@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { startCheckout } from '@/lib/checkout';
 import {
   CheckoutEmailError,
@@ -12,6 +12,7 @@ import {
 
 export function useConsultancyCheckout(trackingLabel: string) {
   const tCommon = useTranslations('common');
+  const locale = useLocale() === 'en' ? 'en' : 'ro';
   const [email, setEmail] = useState('');
   const [issue, setIssue] = useState<ConsultancyEmailIssue | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -39,7 +40,7 @@ export function useConsultancyCheckout(trackingLabel: string) {
     setIssue(null);
     setIsLoading(true);
     try {
-      await startCheckout('consultancy', trackingLabel, { email: parsed });
+      await startCheckout('consultancy', trackingLabel, { email: parsed, locale });
     } catch (error) {
       pending.current = false;
       setIsLoading(false);
