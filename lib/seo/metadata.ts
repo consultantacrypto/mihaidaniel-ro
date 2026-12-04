@@ -52,6 +52,19 @@ function resolveCanonical(path: string): string {
   return `${SITE_URL}${normalized === '/' ? '' : normalized}`;
 }
 
+/** The locale layout appends this to every relative page title. */
+const SITE_TITLE_SUFFIX = ' | Mihai Daniel';
+
+function documentTitle(title: string): Metadata['title'] {
+  // A page title that already ends with the layout suffix must be absolute.
+  // Otherwise <title> renders "| Mihai Daniel" twice. Open Graph and Twitter
+  // keep the original string.
+  if (title.endsWith(SITE_TITLE_SUFFIX)) {
+    return { absolute: title };
+  }
+  return title;
+}
+
 /** Shared Open Graph + Twitter Card metadata for premium link previews. */
 export function buildPageMetadata(input: BuildPageMetadataInput): Metadata {
   const canonical = resolveCanonical(input.path);
@@ -59,7 +72,7 @@ export function buildPageMetadata(input: BuildPageMetadataInput): Metadata {
   const imageUrl = images[0].url;
 
   return {
-    title: input.title,
+    title: documentTitle(input.title),
     description: input.description,
     keywords: input.keywords,
     alternates: input.alternates ?? { canonical },
