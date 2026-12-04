@@ -2,15 +2,47 @@
 
 import { useState } from 'react';
 import { Mail, Loader2, CheckCircle2, Download } from 'lucide-react';
+import { useLocale } from 'next-intl';
+
+const COPY = {
+  ro: {
+    title: 'Ghid gratuit: AI-ul tău de Trading',
+    description:
+      'Tutorial complet: cum folosești ChatGPT în investiții și trading. Primești linkul pe email instant.',
+    placeholder: 'email@exemplu.com',
+    submit: 'Primește ghidul gratuit',
+    sending: 'Se trimite...',
+    sentTitle: 'Ghidul a fost trimis pe email!',
+    sentBody: 'Verifică inbox-ul (inclusiv Spam).',
+    sendError: 'Nu am putut trimite ghidul.',
+    fallbackError: 'Eroare la trimitere. Încearcă din nou.',
+  },
+  en: {
+    title: 'Free guide: Your trading AI',
+    description:
+      'A complete tutorial on using ChatGPT for investing and trading. The link arrives in your email instantly.',
+    placeholder: 'you@example.com',
+    submit: 'Get the free guide',
+    sending: 'Sending...',
+    sentTitle: 'The guide was sent to your email.',
+    sentBody: 'Check your inbox (including spam).',
+    sendError: 'Could not send the guide.',
+    fallbackError: 'Something went wrong. Please try again.',
+  },
+} as const;
+
 type LeadMagnetFormProps = {
   title?: string;
   description?: string;
 };
 
 export default function LeadMagnetForm({
-  title = 'Ghid gratuit: AI-ul tău de Trading',
-  description = 'Tutorial complet: cum folosești ChatGPT în investiții și trading. Primești linkul pe email instant.',
+  title,
+  description,
 }: LeadMagnetFormProps) {
+  const copy = COPY[useLocale() === 'en' ? 'en' : 'ro'];
+  const heading = title ?? copy.title;
+  const details = description ?? copy.description;
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -31,7 +63,7 @@ export default function LeadMagnetForm({
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Nu am putut trimite ghidul.');
+        throw new Error(data.error || copy.sendError);
       }
 
       setIsSuccess(true);
@@ -39,7 +71,7 @@ export default function LeadMagnetForm({
     } catch (err) {
       console.error('[LeadMagnetForm]', err);
       setError(
-        err instanceof Error ? err.message : 'Eroare la trimitere. Încearcă din nou.'
+        err instanceof Error ? err.message : copy.fallbackError
       );
     } finally {
       setIsLoading(false);
@@ -51,10 +83,10 @@ export default function LeadMagnetForm({
       <div className="rounded-2xl border border-green-500/30 bg-green-500/10 p-8 text-center">
         <CheckCircle2 className="w-14 h-14 text-green-400 mx-auto mb-4" />
         <p className="text-lg font-bold text-white mb-2">
-          Ghidul a fost trimis pe email!
+          {copy.sentTitle}
         </p>
         <p className="text-gray-300 text-sm">
-          Verifică inbox-ul (inclusiv Spam).
+          {copy.sentBody}
         </p>
       </div>
     );
@@ -67,8 +99,8 @@ export default function LeadMagnetForm({
           <Download className="text-blue-400" size={24} />
         </div>
         <div>
-          <h3 className="text-xl font-bold text-white">{title}</h3>
-          <p className="text-sm text-gray-400 mt-1">{description}</p>
+          <h3 className="text-xl font-bold text-white">{heading}</h3>
+          <p className="text-sm text-gray-400 mt-1">{details}</p>
         </div>
       </div>
 
@@ -83,7 +115,7 @@ export default function LeadMagnetForm({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="email@exemplu.com"
+            placeholder={copy.placeholder}
             className="w-full pl-12 pr-4 py-4 rounded-xl bg-[#020617] border border-white/10 text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
             disabled={isLoading}
           />
@@ -103,10 +135,10 @@ export default function LeadMagnetForm({
           {isLoading ? (
             <>
               <Loader2 size={20} className="animate-spin" />
-              Se trimite...
+              {copy.sending}
             </>
           ) : (
-            'Primește ghidul gratuit'
+            copy.submit
           )}
         </button>
       </form>

@@ -2,7 +2,7 @@
 
 import { Link } from '@/i18n/navigation';
 import { ArrowRight, Crown, Loader2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import ConsultancyEmailField from '@/components/consultancy/ConsultancyEmailField';
 import { useConsultancyCheckout } from '@/components/consultancy/useConsultancyCheckout';
 import { trackBuyConsultancy } from '@/lib/analytics';
@@ -26,6 +26,7 @@ export default function ConsultancyPitch({
   pageLinkTrackingLabel = 'money_page_consultanta',
 }: ConsultancyPitchProps) {
   const tCommon = useTranslations('common');
+  const isEn = useLocale() === 'en';
   const checkout = useConsultancyCheckout(trackingLabel);
 
   return (
@@ -62,7 +63,7 @@ export default function ConsultancyPitch({
                   </>
                 ) : (
                   <>
-                    Rezervă sesiunea — 200 €
+                    {isEn ? 'Book the session — €200' : 'Rezervă sesiunea — 200 €'}
                     <ArrowRight size={20} />
                   </>
                 )}
@@ -73,7 +74,7 @@ export default function ConsultancyPitch({
                   onClick={() => trackBuyConsultancy(pageLinkTrackingLabel)}
                   className="text-yellow-400 hover:text-yellow-300 font-semibold text-sm underline-offset-4 hover:underline"
                 >
-                  Vezi detalii complete
+                  {isEn ? 'See full details' : 'Vezi detalii complete'}
                 </Link>
               )}
               </div>

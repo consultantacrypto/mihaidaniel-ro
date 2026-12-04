@@ -3,17 +3,39 @@
 import { useState } from 'react';
 import { Play, Star, Tv, ExternalLink } from 'lucide-react';
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
-const VIDEOS = [
-  { id: 'e6fT2y3DkqI', title: '💥 Ben Zhou, Bybit Founder - Bear Market Is Over! 🌟 Interviu cu fondatorul Bybit' },
-  { id: '59HJsgv8lbI', title: 'Super Interviu cu Rohit Wad (Binance CTO) - Directorul de Tehnologie Binance' },
-  { id: 'IMNUP11X93w', title: "Binance's Top Manager Kyrylo Khomiakov (Regional Head CEE) - Interviu Exclusiv" },
+type InterviewVideo = { id: string; title: string; titleEn?: string };
+
+const VIDEOS: InterviewVideo[] = [
+  {
+    id: 'e6fT2y3DkqI',
+    title: '💥 Ben Zhou, Bybit Founder - Bear Market Is Over! 🌟 Interviu cu fondatorul Bybit',
+    titleEn: '💥 Ben Zhou, Bybit Founder - Bear Market Is Over! 🌟 Interview with the Bybit founder',
+  },
+  {
+    id: '59HJsgv8lbI',
+    title: 'Super Interviu cu Rohit Wad (Binance CTO) - Directorul de Tehnologie Binance',
+    titleEn: 'Interview with Rohit Wad (Binance CTO) — Binance Chief Technology Officer',
+  },
+  {
+    id: 'IMNUP11X93w',
+    title: "Binance's Top Manager Kyrylo Khomiakov (Regional Head CEE) - Interviu Exclusiv",
+    titleEn: "Binance's Top Manager Kyrylo Khomiakov (Regional Head CEE) — Exclusive Interview",
+  },
   { id: 'cQx2EFPN2ZI', title: 'Mike Silagadze, Founder and CEO of Ether.fi - Restaking Revolution' },
   { id: 'BJ-qiaGsIaY', title: 'Podcast - Dmitry Buterin (Vitalik Buterin Father) - Ethereum Roots' },
-  { id: 'CdBYX3NPfbA', title: 'Bitcoin va valora 5.000.000$! Asta este părerea lui MMCrypto' },
+  {
+    id: 'CdBYX3NPfbA',
+    title: 'Bitcoin va valora 5.000.000$! Asta este părerea lui MMCrypto',
+    titleEn: "Bitcoin will be worth $5,000,000! That's MMCrypto's view",
+  },
   { id: 'SVcy0DJEuoQ', title: 'Usual CEO Pierre Person interview just after project got listed on Binance' },
-  { id: 'zcZ-SKhJhqM', title: 'Super Podcast cu Davinci Jeremie - Bitcoin OG' },
+  {
+    id: 'zcZ-SKhJhqM',
+    title: 'Super Podcast cu Davinci Jeremie - Bitcoin OG',
+    titleEn: 'Podcast with Davinci Jeremie — Bitcoin OG',
+  },
 ];
 
 const VideoCard = ({ id, title }: { id: string; title: string }) => {
@@ -64,6 +86,7 @@ const VideoCard = ({ id, title }: { id: string; title: string }) => {
 
 export default function CelebrityInterviews() {
   const t = useTranslations('home.interviews');
+  const isEn = useLocale() === 'en';
 
   return (
     <section className="py-20 relative bg-[#020617] border-t border-white/5">
@@ -86,7 +109,11 @@ export default function CelebrityInterviews() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {VIDEOS.map((video) => (
-                <VideoCard key={video.id} id={video.id} title={video.title} />
+                <VideoCard
+                  key={video.id}
+                  id={video.id}
+                  title={isEn && video.titleEn ? video.titleEn : video.title}
+                />
             ))}
         </div>
 

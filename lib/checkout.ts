@@ -1,7 +1,7 @@
 import { captureAttributionFromLocation } from '@/lib/attribution';
 import { trackBeginCheckout, trackBuyConsultancy, trackBuyCourse } from '@/lib/analytics';
 import { CheckoutEmailError, INVALID_CHECKOUT_EMAIL, parseCustomerEmail } from '@/lib/checkout-email';
-import type { CheckoutProductType } from '@/lib/stripe';
+import type { CheckoutLocale, CheckoutProductType } from '@/lib/stripe';
 
 type CheckoutResponse = { url: string };
 type CheckoutErrorResponse = { error: string };
@@ -9,7 +9,7 @@ type CheckoutErrorResponse = { error: string };
 export async function startCheckout(
   type: CheckoutProductType,
   trackingLabel = 'Stripe',
-  options?: { email?: string }
+  options?: { email?: string; locale?: CheckoutLocale }
 ): Promise<void> {
   const email = type === 'consultancy' ? parseCustomerEmail(options?.email) : null;
   if (type === 'consultancy' && !email) {
@@ -38,7 +38,12 @@ export async function startCheckout(
   const response = await fetch('/api/checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(email ? { type, attribution, email } : { type, attribution }),
+    body: JSON.stringify({
+      type,
+      attribution,
+      ...(email ? { email } : {}),
+      ...(options?.locale === 'en' ? { locale: 'en' } : {}),
+    }),
   });
 
   let data: CheckoutResponse | CheckoutErrorResponse;

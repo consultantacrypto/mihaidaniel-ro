@@ -5,7 +5,7 @@ import {
   toClientReferenceId,
   type Attribution,
 } from './attribution';
-import type { CheckoutProductType } from './stripe';
+import type { CheckoutLocale, CheckoutProductType } from './stripe';
 
 type CheckoutLineItem = {
   quantity: number;
@@ -15,6 +15,7 @@ type CheckoutLineItem = {
     unit_amount: number;
     product_data: {
       name: string;
+      description?: string;
       metadata?: Record<string, string>;
     };
   };
@@ -29,6 +30,8 @@ export type CheckoutSessionCreateParams = {
   metadata: Record<string, string>;
   client_reference_id?: string;
   customer_email?: string;
+  /** Set only for English pages. Romanian sessions keep Stripe's default locale. */
+  locale?: 'en';
   after_expiration?: {
     recovery: {
       enabled: true;
@@ -86,6 +89,7 @@ export function buildCheckoutSessionCreateParams(input: {
   lineItem: CheckoutLineItem;
   attribution?: Attribution;
   customerEmail?: string;
+  locale?: CheckoutLocale;
 }): CheckoutSessionCreateParams {
   const successPath = input.type === 'consultancy' ? '/consultanta-crypto' : '/';
   const attribution = sanitizeAttribution(input.attribution);
@@ -110,6 +114,10 @@ export function buildCheckoutSessionCreateParams(input: {
     cancel_url: `${input.baseUrl}${successPath}?canceled=true`,
     metadata,
   };
+
+  if (input.locale === 'en') {
+    params.locale = 'en';
+  }
 
   if (input.type === 'consultancy') {
     params.after_expiration = {
