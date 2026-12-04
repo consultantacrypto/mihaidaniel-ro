@@ -5,6 +5,7 @@ import Footer from '@/components/Footer';
 import { Link } from '@/i18n/navigation';
 import { ShieldCheck } from 'lucide-react';
 import { useLocale } from 'next-intl';
+import { RECOVERY_PRIVACY } from '@/lib/recovery-copy';
 
 const COOKIES = {
   ro: {
@@ -50,6 +51,7 @@ export default function Confidentialitate() {
                 <li>Trimiterea de materiale educaționale (dacă v-ați abonat).</li>
                 <li>Îmbunătățirea experienței pe site.</li>
             </ul>
+            <p>{RECOVERY_PRIVACY[locale]}</p>
 
             <h3>3. Protecția Datelor</h3>
             <p>Nu vindem, nu închiriem și nu oferim datele dumneavoastră către terți. Luăm măsuri de securitate rezonabile pentru a proteja informațiile împotriva accesului neautorizat.</p>

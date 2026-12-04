@@ -58,7 +58,9 @@
     "emailLabel": "Email",
     "emailPlaceholder": "your email address",
     "emailEmpty": "Enter your email address to continue to payment.",
-    "emailInvalid": "That email address doesn't look right."
+    "emailInvalid": "That email address doesn't look right.",
+    "recoveryConsent": "I agree that Mihai Daniel / QuickExit, LLC may email me a reminder if I don’t finish paying for the consultation. I can unsubscribe at any time.",
+    "recoveryPrivacy": "Privacy"
   },
   "home": {
     "metadata": {

@@ -1,4 +1,5 @@
 import { parseCustomerEmail } from './checkout-email';
+import { assignRecoveryConsentMetadata } from './recovery-copy';
 import {
   hasAttribution,
   sanitizeAttribution,
@@ -90,6 +91,10 @@ export function buildCheckoutSessionCreateParams(input: {
   attribution?: Attribution;
   customerEmail?: string;
   locale?: CheckoutLocale;
+  /** Buyer checked the recovery-email box. Omitted from metadata otherwise. */
+  recoveryConsent?: boolean;
+  /** ISO-8601 consent time. Used only when recoveryConsent is true. */
+  recoveryConsentAt?: string;
 }): CheckoutSessionCreateParams {
   const successPath =
     input.locale === 'en'
@@ -134,6 +139,11 @@ export function buildCheckoutSessionCreateParams(input: {
       },
     };
     if (email) params.customer_email = email;
+    assignRecoveryConsentMetadata(metadata, {
+      locale: input.locale,
+      recoveryConsent: input.recoveryConsent,
+      recoveryConsentAt: input.recoveryConsentAt,
+    });
   }
 
   const reference = toClientReferenceId(attribution);

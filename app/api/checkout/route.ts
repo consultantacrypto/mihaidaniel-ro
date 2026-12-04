@@ -35,11 +35,18 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { type, attribution: rawAttribution, email: rawEmail, locale: rawLocale } = body as {
+    const {
+      type,
+      attribution: rawAttribution,
+      email: rawEmail,
+      locale: rawLocale,
+      recoveryConsent: rawRecoveryConsent,
+    } = body as {
       type?: unknown;
       attribution?: unknown;
       email?: unknown;
       locale?: unknown;
+      recoveryConsent?: unknown;
     };
 
     if (!isCheckoutProductType(type)) {
@@ -75,6 +82,11 @@ export async function POST(request: Request) {
         attribution,
         customerEmail,
         locale,
+        recoveryConsent: type === 'consultancy' && rawRecoveryConsent === true,
+        recoveryConsentAt:
+          type === 'consultancy' && rawRecoveryConsent === true
+            ? new Date().toISOString()
+            : undefined,
       })
     );
 

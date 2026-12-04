@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import ConsultancyEmailField from '@/components/consultancy/ConsultancyEmailField';
+import ConsultancyRecoveryConsent from '@/components/consultancy/ConsultancyRecoveryConsent';
 import { useConsultancyCheckout } from '@/components/consultancy/useConsultancyCheckout';
 import { trackBuyConsultancy } from '@/lib/analytics';
 
@@ -48,6 +49,12 @@ export default function Consultancy({
                           issue={checkout.issue}
                           disabled={checkout.isLoading}
                           onChange={checkout.onEmailChange}
+                        />
+                        <ConsultancyRecoveryConsent
+                          id={`recovery-consent-${stripeTrackingLabel}`}
+                          checked={checkout.recoveryConsent}
+                          disabled={checkout.isLoading}
+                          onChange={checkout.onRecoveryConsentChange}
                         />
                         <button 
                             type="submit"

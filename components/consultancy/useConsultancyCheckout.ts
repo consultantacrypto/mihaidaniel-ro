@@ -15,6 +15,7 @@ export function useConsultancyCheckout(trackingLabel: string) {
   const locale = useLocale() === 'en' ? 'en' : 'ro';
   const [email, setEmail] = useState('');
   const [issue, setIssue] = useState<ConsultancyEmailIssue | null>(null);
+  const [recoveryConsent, setRecoveryConsent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const pending = useRef(false);
 
@@ -40,7 +41,11 @@ export function useConsultancyCheckout(trackingLabel: string) {
     setIssue(null);
     setIsLoading(true);
     try {
-      await startCheckout('consultancy', trackingLabel, { email: parsed, locale });
+      await startCheckout('consultancy', trackingLabel, {
+        email: parsed,
+        locale,
+        recoveryConsent,
+      });
     } catch (error) {
       pending.current = false;
       setIsLoading(false);
@@ -53,5 +58,13 @@ export function useConsultancyCheckout(trackingLabel: string) {
     }
   };
 
-  return { email, issue, isLoading, onEmailChange, submit };
+  return {
+    email,
+    issue,
+    isLoading,
+    onEmailChange,
+    submit,
+    recoveryConsent,
+    onRecoveryConsentChange: setRecoveryConsent,
+  };
 }

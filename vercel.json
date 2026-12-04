@@ -3,6 +3,10 @@
     {
       "path": "/api/verifica-adresa/cron",
       "schedule": "20 5 * * *"
+    },
+    {
+      "path": "/api/recovery-email/cron",
+      "schedule": "17 * * * *"
     }
   ]
 }

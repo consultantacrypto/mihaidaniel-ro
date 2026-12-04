@@ -34,7 +34,9 @@ Setează-le în Vercel pe proiectul de producție și fă redeploy. Nu redenumi 
 | `WHATSAPP_NUMBER` | nu | `40731490099` | Număr pentru linkul `wa.me`, doar cifre. Dacă lipsește, se folosește `40731490099`. |
 | `CONTACT_EMAIL` | nu | `contact@stirilecrypto.ro` | Inbox pentru formular, reply-to la emailuri. Dacă lipsește, se folosește adresa de mai sus. |
 | `AFF_STATS_KEY` | nu, pentru citire | secret lung | Protejează `GET /api/r/stats`. Fără ea, ruta răspunde 404. |
-| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | nu, pentru log durabil | URL + token | Clickurile `/r/{slug}`. Pe proiectul Vercel sunt deja setate. Merge și perechea `UPSTASH_REDIS_REST_*`. |
+| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | nu, pentru log durabil | URL + token | Clickurile `/r/{slug}` și jurnalul reminder-ului de plată (trimis, dezabonat, plată). Pe proiectul Vercel sunt deja setate. Merge și perechea `UPSTASH_REDIS_REST_*`. |
+| `RECOVERY_EMAIL_ENABLED` | nu | `true` | Doar valoarea exactă `true` trimite reminder-ul. Lipsește sau orice altceva: dry-run în log, fără Resend. |
+| `RECOVERY_UNSUBSCRIBE_SECRET` | da, ca să poată pleca reminder-ul | secret lung | Cheie HMAC pentru linkul de dezabonare. Nu are valoare în cod. Fără ea, trimiterea rămâne în coadă. |
 
 Adresa afișată în footer, pe `/contact` și în datele structurate este `contact@stirilecrypto.ro`. Dacă `CONTACT_EMAIL` este setată, ea schimbă inbox-ul formularului, reply-to și adresa din mesajul de după plată. Dacă lipsește, se folosește aceeași adresă.
 
@@ -49,6 +51,16 @@ Cumpărătorul rămâne pe pagină. Fără `BOOKING_URL`, butonul mare este What
 ## Măsurare
 
 UTM-urile `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` se salvează în `localStorage` și în cookie-ul `md_utm` (90 de zile, last touch). La checkout intră în `metadata` pe sesiunea Stripe și în `client_reference_id` (`source:x|medium:bio|campaign:consult|content:pin-v1`). Webhook-ul le are pe `session.metadata` și le scrie în log.
+
+## Reminder de plată
+
+Checkbox-ul de pe formularul de consultanță este nebifat. Plata merge și fără el. Dacă e bifat, sesiunea primește `metadata.recovery_consent=true`, `recovery_consent_at` (ISO) și `metadata.locale` (`ro` sau `en`). `consent_collection` rămâne nesetat.
+
+La `checkout.session.expired`, webhook-ul existent pune sesiunea într-o coadă în KV-ul deja folosit (aceeași pereche Upstash / Vercel KV). Nu pleacă email pe loc. Cron-ul `/api/recovery-email/cron` (oră, minutul 17, același `CRON_SECRET` ca la verificarea de adrese) trimite o singură dată, la cel puțin 24 de ore după expirare, doar dacă toate condițiile sunt adevărate: acord, URL de recovery, adresa nu e dezabonată, n-a mai primit reminder în ultimele 30 de zile și nu are între timp o plată de consultanță reușită. Linkul de dezabonare e semnat HMAC. În log apare doar adresa mascată.
+
+Cât timp `RECOVERY_EMAIL_ENABLED` nu este exact `true`, handler-ul scrie dry-run și nu apelează Resend. Previzualizarea textului este `GET /api/recovery-email/preview?locale=ro` sau `locale=en`. Răspunde 404 când `VERCEL_ENV=production`.
+
+La activare, în Stripe Dashboard, pe endpoint-ul existent `/api/webhook`, se adaugă evenimentul `checkout.session.expired`. Nu se pornește emailul de recovery din Stripe și nu se schimbă prețul, Price ID-ul, `allow_promotion_codes` sau `consent_collection`. Apoi se setează `RECOVERY_EMAIL_ENABLED=true` și `RECOVERY_UNSUBSCRIBE_SECRET` în Vercel și se face redeploy. Dacă planul Vercel acceptă doar cron zilnic, programul din `vercel.json` se schimbă la o dată pe zi: coada tot așteaptă 24 de ore, iar trimiterea pleacă la rularea următoare.
 
 Evenimentul GA4 `purchase` pleacă doar după `GET /api/checkout/verify`, când Stripe spune că sesiunea e `paid`. `value` este suma încasată (200 pentru consultanță la preț întreg, mai puțin dacă există cupon), `currency` EUR, `transaction_id` este id-ul sesiunii. Se trimite o singură dată per sesiune în browser (`localStorage`). O vizită la `?success=true` fără sesiune plătită nu trimite evenimentul.
 
