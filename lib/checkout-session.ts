@@ -1,3 +1,4 @@
+import { parseCustomerEmail } from './checkout-email';
 import {
   hasAttribution,
   sanitizeAttribution,
@@ -27,28 +28,79 @@ export type CheckoutSessionCreateParams = {
   cancel_url: string;
   metadata: Record<string, string>;
   client_reference_id?: string;
+  customer_email?: string;
+  after_expiration?: {
+    recovery: {
+      enabled: true;
+      allow_promotion_codes: true;
+    };
+  };
 };
+
+/** Stripe metadata: key ≤ 40, value ≤ 500. https://docs.stripe.com/api/metadata */
+export const STRIPE_METADATA_KEY_MAX = 40;
+export const STRIPE_METADATA_VALUE_MAX = 500;
+
+/**
+ * Manual bonus on the 200 EUR consultation. Not a Stripe product, coupon, or price.
+ * Delivered by hand after payment.
+ */
+export const CONSULTANCY_BONUS_METADATA = 'wallet_check+qe_listing';
+
+export function toStripeMetadataValue(value: string): string | undefined {
+  const cleaned = value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  if (!cleaned) return undefined;
+  return cleaned.slice(0, STRIPE_METADATA_VALUE_MAX);
+}
+
+function assignMetadata(
+  metadata: Record<string, string>,
+  key: string,
+  value: string | undefined
+): void {
+  if (!value || key.length > STRIPE_METADATA_KEY_MAX) return;
+  const clipped = toStripeMetadataValue(value);
+  if (clipped) metadata[key] = clipped;
+}
 
 /**
  * Additive wrapper around the existing Checkout session.
  * Products, prices, mode, promotion codes, and cancel URL stay as they are.
  * The success URL keeps `success=true` and `type`, and appends Stripe's
  * `{CHECKOUT_SESSION_ID}` so the success page can verify the payment.
+ *
+ * Recovery is set only on the hosted consultancy session. This builder never
+ * sets `ui_mode`, and it always sends `success_url` / `cancel_url`, which
+ * Stripe rejects for embedded and custom Checkout. On API 2025-04-30.basil
+ * the default UI is hosted, and `after_expiration` is rejected only when
+ * `ui_mode` is custom (installed stripe SDK). `recovery.allow_promotion_codes`
+ * follows the session, which already has `allow_promotion_codes: true`.
+ *
+ * `consent_collection.promotions` is not set. On this API version it is
+ * documented as available only to US merchants. Forcing `auto` can make
+ * `sessions.create` fail for a non-US account and take the payment button down.
  */
 export function buildCheckoutSessionCreateParams(input: {
   type: CheckoutProductType;
   baseUrl: string;
   lineItem: CheckoutLineItem;
   attribution?: Attribution;
+  customerEmail?: string;
 }): CheckoutSessionCreateParams {
   const successPath = input.type === 'consultancy' ? '/consultanta-crypto' : '/';
   const attribution = sanitizeAttribution(input.attribution);
   const metadata: Record<string, string> = { type: input.type };
+  const email =
+    input.type === 'consultancy' ? parseCustomerEmail(input.customerEmail) : null;
 
-  if (attribution.utm_source) metadata.utm_source = attribution.utm_source;
-  if (attribution.utm_medium) metadata.utm_medium = attribution.utm_medium;
-  if (attribution.utm_campaign) metadata.utm_campaign = attribution.utm_campaign;
-  if (attribution.utm_content) metadata.utm_content = attribution.utm_content;
+  if (input.type === 'consultancy') {
+    assignMetadata(metadata, 'bonus', CONSULTANCY_BONUS_METADATA);
+  }
+  if (email) assignMetadata(metadata, 'customer_email', email);
+  assignMetadata(metadata, 'utm_source', attribution.utm_source);
+  assignMetadata(metadata, 'utm_medium', attribution.utm_medium);
+  assignMetadata(metadata, 'utm_campaign', attribution.utm_campaign);
+  assignMetadata(metadata, 'utm_content', attribution.utm_content);
 
   const params: CheckoutSessionCreateParams = {
     mode: 'payment',
@@ -58,6 +110,16 @@ export function buildCheckoutSessionCreateParams(input: {
     cancel_url: `${input.baseUrl}${successPath}?canceled=true`,
     metadata,
   };
+
+  if (input.type === 'consultancy') {
+    params.after_expiration = {
+      recovery: {
+        enabled: true,
+        allow_promotion_codes: true,
+      },
+    };
+    if (email) params.customer_email = email;
+  }
 
   const reference = toClientReferenceId(attribution);
   if (hasAttribution(attribution) && reference) {

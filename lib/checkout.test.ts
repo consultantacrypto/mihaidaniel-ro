@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { afterEach, describe, it } from 'node:test';
+import { markGoogleAnalyticsReady } from './analytics';
+import { startCheckout } from './checkout';
+import { writeStoredConsent } from './consent';
+import { installTestBrowser, type TestBrowser } from './test-dom';
+
+describe('startCheckout', () => {
+  let browser: TestBrowser;
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    browser.restore();
+    globalThis.fetch = originalFetch;
+  });
+
+  it('does not call Stripe or begin_checkout when the consultancy email is invalid', async () => {
+    browser = installTestBrowser();
+    writeStoredConsent('granted', 1_779_000_000_000);
+    markGoogleAnalyticsReady();
+    let called = false;
+    globalThis.fetch = (async () => {
+      called = true;
+      return new Response('{}', { status: 500 });
+    }) as typeof fetch;
+
+    await assert.rejects(
+      () => startCheckout('consultancy', 'consultanta_page_stripe', { email: 'nope' }),
+      /email/i
+    );
+    assert.equal(called, false);
+    assert.equal(
+      browser.calls.filter((call) => call[0] === 'event' && call[1] === 'begin_checkout').length,
+      0
+    );
+  });
+
+  it('sends begin_checkout once with EUR 200, then redirects', async () => {
+    browser = installTestBrowser();
+    writeStoredConsent('granted', 1_779_000_000_000);
+    markGoogleAnalyticsReady();
+    const bodies: string[] = [];
+    globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
+      bodies.push(String(init?.body ?? ''));
+      return new Response(
+        JSON.stringify({ url: 'https://checkout.stripe.com/c/pay/cs_test_abc' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }) as typeof fetch;
+
+    await startCheckout('consultancy', 'consultanta_page_stripe', {
+      email: ' ana@example.com ',
+    });
+
+    const begins = browser.calls.filter(
+      (call) => call[0] === 'event' && call[1] === 'begin_checkout'
+    );
+    assert.equal(begins.length, 1);
+    const params = begins[0]?.[2] as {
+      currency: string;
+      value: number;
+      items: Array<{ item_id: string; price: number; quantity: number }>;
+    };
+    assert.equal(params.currency, 'EUR');
+    assert.equal(params.value, 200);
+    assert.equal(params.items[0]?.item_id, 'consultancy');
+    assert.equal(params.items[0]?.price, 200);
+    assert.equal(params.items[0]?.quantity, 1);
+    assert.equal(bodies.length, 1);
+    assert.match(bodies[0], /"email":"ana@example.com"/);
+    assert.equal(browser.location.href, 'https://checkout.stripe.com/c/pay/cs_test_abc');
+  });
+});

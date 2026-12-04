@@ -7,17 +7,19 @@ type MemoryStorage = {
 export type TestBrowser = {
   calls: unknown[][];
   storage: Map<string, string>;
+  session: Map<string, string>;
   cookies: Map<string, string>;
-  location: { protocol: string; search: string };
+  location: { protocol: string; search: string; href: string };
   restore: () => void;
 };
 
 export function installTestBrowser(): TestBrowser {
   const calls: unknown[][] = [];
   const storage = new Map<string, string>();
+  const session = new Map<string, string>();
   const cookies = new Map<string, string>();
   const target = new EventTarget();
-  const location = { protocol: 'https:', search: '' };
+  const location = { protocol: 'https:', search: '', href: '' };
 
   const localStorage: MemoryStorage = {
     getItem: (key) => (storage.has(key) ? storage.get(key)! : null),
@@ -26,6 +28,16 @@ export function installTestBrowser(): TestBrowser {
     },
     removeItem: (key) => {
       storage.delete(key);
+    },
+  };
+
+  const sessionStorage: MemoryStorage = {
+    getItem: (key) => (session.has(key) ? session.get(key)! : null),
+    setItem: (key, value) => {
+      session.set(key, value);
+    },
+    removeItem: (key) => {
+      session.delete(key);
     },
   };
 
@@ -54,6 +66,7 @@ export function installTestBrowser(): TestBrowser {
     __mdGaReady: false,
     __mdAttribution: undefined as Record<string, string> | undefined,
     localStorage,
+    sessionStorage,
     location,
     document,
     addEventListener: target.addEventListener.bind(target),
@@ -75,6 +88,7 @@ export function installTestBrowser(): TestBrowser {
   return {
     calls,
     storage,
+    session,
     cookies,
     location,
     restore() {

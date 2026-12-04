@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { resolveRequestAttribution } from '@/lib/attribution';
+import { checkoutEmailRejection, parseCustomerEmail } from '@/lib/checkout-email';
 import { buildCheckoutSessionCreateParams } from '@/lib/checkout-session';
 import {
   getStripe,
@@ -33,9 +34,10 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { type, attribution: rawAttribution } = body as {
+    const { type, attribution: rawAttribution, email: rawEmail } = body as {
       type?: unknown;
       attribution?: unknown;
+      email?: unknown;
     };
 
     if (!isCheckoutProductType(type)) {
@@ -44,6 +46,13 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    const emailError = checkoutEmailRejection(type, rawEmail);
+    if (emailError) {
+      return NextResponse.json({ error: emailError }, { status: 400 });
+    }
+    const customerEmail =
+      type === 'consultancy' ? parseCustomerEmail(rawEmail) ?? undefined : undefined;
 
     let attribution = {};
     try {
@@ -61,6 +70,7 @@ export async function POST(request: Request) {
         baseUrl,
         lineItem: buildCheckoutLineItem(type),
         attribution,
+        customerEmail,
       })
     );
 

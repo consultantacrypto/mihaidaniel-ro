@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { markGoogleAnalyticsReady, trackBuyConsultancy, trackPurchaseOnce } from './analytics';
+import {
+  consultancyBeginCheckoutParams,
+  markGoogleAnalyticsReady,
+  purchaseStorageKey,
+  trackBeginCheckout,
+  trackBuyConsultancy,
+  trackPurchaseOnce,
+} from './analytics';
 import { writeStoredConsent } from './consent';
 import { installTestBrowser, type TestBrowser } from './test-dom';
 
@@ -72,6 +79,34 @@ describe('analytics consent gate', () => {
     trackPurchaseOnce({ ...purchase, transactionId: 'cs_test_ready' });
     trackPurchaseOnce({ ...purchase, transactionId: 'cs_test_ready' });
     assert.equal(eventCalls(browser, 'purchase').length, 1);
+  });
+
+  it('does not send purchase again after a refresh stored the transaction', () => {
+    browser = installTestBrowser();
+    writeStoredConsent('granted', 1_779_000_000_000);
+    markGoogleAnalyticsReady();
+    const transactionId = 'cs_test_refresh1';
+    browser.storage.set(purchaseStorageKey(transactionId), '1');
+    trackPurchaseOnce({ ...purchase, transactionId });
+    trackPurchaseOnce({ ...purchase, transactionId });
+    assert.equal(eventCalls(browser, 'purchase').length, 0);
+  });
+
+  it('sends begin_checkout once with EUR 200 when consent and GA4 are ready', () => {
+    browser = installTestBrowser();
+    writeStoredConsent('granted', 1_779_000_000_000);
+    markGoogleAnalyticsReady();
+    const expected = consultancyBeginCheckoutParams();
+    assert.equal(expected.currency, 'EUR');
+    assert.equal(expected.value, 200);
+    assert.equal(expected.items[0]?.item_id, 'consultancy');
+    assert.equal(expected.items[0]?.price, 200);
+    assert.equal(expected.items[0]?.quantity, 1);
+    trackBeginCheckout();
+    const events = eventCalls(browser, 'begin_checkout');
+    assert.equal(events.length, 1);
+    assert.equal((events[0][2] as { currency: string }).currency, 'EUR');
+    assert.equal((events[0][2] as { value: number }).value, 200);
   });
 
   it('drops a queued purchase if consent is withdrawn before GA4 loads', () => {

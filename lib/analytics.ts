@@ -1,4 +1,5 @@
 import { hasAnalyticsConsent, onConsentChange, readStoredConsent } from '@/lib/consent';
+import { CHECKOUT_CURRENCY, CHECKOUT_PRODUCTS } from '@/lib/stripe';
 
 type GtagParamValue =
   | string
@@ -73,6 +74,40 @@ function rememberPurchase(transactionId: string): void {
   } catch {
     // Still send once for this page view.
   }
+}
+
+/** List price of the consultancy session, in major EUR units. */
+export function consultancyBeginCheckoutParams(): {
+  currency: string;
+  value: number;
+  items: Array<{
+    item_id: string;
+    item_name: string;
+    price: number;
+    quantity: number;
+  }>;
+} {
+  const value = CHECKOUT_PRODUCTS.consultancy.unitAmount / 100;
+  return {
+    currency: CHECKOUT_CURRENCY.toUpperCase(),
+    value,
+    items: [
+      {
+        item_id: 'consultancy',
+        item_name: CHECKOUT_PRODUCTS.consultancy.name,
+        price: value,
+        quantity: 1,
+      },
+    ],
+  };
+}
+
+/**
+ * GA4 begin_checkout for the 200 EUR consultation.
+ * One call per valid submit. The existing consent gate still applies.
+ */
+export function trackBeginCheckout(): void {
+  trackEvent('begin_checkout', consultancyBeginCheckoutParams());
 }
 
 /** Stripe / Calendly / purchase intent — consultanță VIP */

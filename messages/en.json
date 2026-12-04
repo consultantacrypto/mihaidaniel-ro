@@ -54,7 +54,10 @@
   },
   "common": {
     "processing": "Processing...",
-    "checkoutError": "Payment could not be started. Please try again."
+    "checkoutError": "Payment could not be started. Please try again.",
+    "emailLabel": "Email",
+    "emailPlaceholder": "your email address",
+    "emailInvalid": "Enter a valid email."
   },
   "home": {
     "metadata": {
@@ -161,6 +164,7 @@
     }
   },
   "consultancyPage": {
+    "bonus": "Bonus: book a consultation and get a free crypto wallet check (1 MistTrack report) plus a free listing on QuickExit.ro.",
     "faqTitle": "Frequently asked questions",
     "metadata": {
       "title": "1-on-1 crypto consulting",
