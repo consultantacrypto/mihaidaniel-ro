@@ -4,6 +4,7 @@ import { writeStoredConsent } from './consent';
 import { installTestBrowser, type TestBrowser } from './test-dom';
 import {
   ATTRIBUTION_COOKIE,
+  CHECKOUT_UTM_SESSION_KEY,
   attributionFromCookieHeader,
   captureAttributionFromLocation,
   hasAttribution,
@@ -114,6 +115,24 @@ describe('campaign cookie consent', () => {
     assert.equal(browser.cookies.has(ATTRIBUTION_COOKIE), false);
     assert.equal(browser.storage.has('md_utm'), false);
     assert.equal(readStoredAttribution().utm_source, 'x');
+  });
+
+  it('keeps utm_source, utm_medium and utm_campaign in sessionStorage across navigation', () => {
+    browser = installTestBrowser();
+    browser.location.search =
+      '?utm_source=x&utm_medium=cpc&utm_campaign=consult&utm_content=pin';
+    captureAttributionFromLocation();
+    assert.match(browser.session.get(CHECKOUT_UTM_SESSION_KEY) ?? '', /utm_source=x/);
+    assert.equal(browser.cookies.has(ATTRIBUTION_COOKIE), false);
+    assert.equal(browser.storage.has('md_utm'), false);
+
+    delete window.__mdAttribution;
+    browser.location.search = '';
+    const kept = captureAttributionFromLocation();
+    assert.equal(kept.utm_source, 'x');
+    assert.equal(kept.utm_medium, 'cpc');
+    assert.equal(kept.utm_campaign, 'consult');
+    assert.equal(browser.cookies.has(ATTRIBUTION_COOKIE), false);
   });
 });
 

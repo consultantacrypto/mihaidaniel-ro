@@ -12,6 +12,8 @@ export type Attribution = Partial<Record<UtmKey, string>>;
 
 export const ATTRIBUTION_COOKIE = 'md_utm';
 export const ATTRIBUTION_STORAGE_KEY = 'md_utm';
+/** Tab-scoped copy so a later page in the same visit can still stamp Stripe. */
+export const CHECKOUT_UTM_SESSION_KEY = 'md_utm_session';
 export const ATTRIBUTION_MAX_AGE_SECONDS = 60 * 60 * 24 * 90;
 
 const MAX_VALUE_LENGTH = 120;
@@ -121,10 +123,34 @@ export function clearPersistedAttribution(): void {
   window.document.cookie = `${ATTRIBUTION_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
 }
 
+function readSessionAttribution(): Attribution {
+  if (typeof window === 'undefined') return {};
+  try {
+    return parseAttributionValue(window.sessionStorage.getItem(CHECKOUT_UTM_SESSION_KEY));
+  } catch {
+    return {};
+  }
+}
+
+/** Checkout metadata only. Not the analytics cookie, so it is written before Accept. */
+function writeSessionAttribution(attr: Attribution): void {
+  if (typeof window === 'undefined' || !hasAttribution(attr)) return;
+  try {
+    window.sessionStorage.setItem(CHECKOUT_UTM_SESSION_KEY, serializeAttribution(attr));
+  } catch {
+    // Private mode or blocked storage. The in-tab value still covers this page.
+  }
+}
+
 export function readStoredAttribution(): Attribution {
   if (typeof window === 'undefined') return {};
   const memory = readMemoryAttribution();
   if (hasAttribution(memory)) return memory;
+  const session = readSessionAttribution();
+  if (hasAttribution(session)) {
+    rememberAttribution(session);
+    return session;
+  }
   try {
     const stored = parseAttributionValue(
       window.localStorage.getItem(ATTRIBUTION_STORAGE_KEY)
@@ -173,6 +199,7 @@ export function captureAttributionFromLocation(): Attribution {
   const fromUrl = parseAttributionValue(window.location.search);
   if (hasAttribution(fromUrl)) {
     persistAttribution(fromUrl);
+    writeSessionAttribution(fromUrl);
     return fromUrl;
   }
   return readStoredAttribution();

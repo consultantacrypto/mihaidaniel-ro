@@ -54,7 +54,10 @@
   },
   "common": {
     "processing": "Se procesează...",
-    "checkoutError": "Plata nu a putut fi inițiată. Încearcă din nou."
+    "checkoutError": "Plata nu a putut fi inițiată. Încearcă din nou.",
+    "emailLabel": "Email",
+    "emailPlaceholder": "adresa ta de email",
+    "emailInvalid": "Introdu un email valid."
   },
   "home": {
     "metadata": {
@@ -161,6 +164,7 @@
     }
   },
   "consultancyPage": {
+    "bonus": "Bonus: cine plătește consultația primește gratuit o verificare de portofel crypto (1 raport MistTrack) și o listare gratuită pe QuickExit.ro.",
     "faqTitle": "Întrebări frecvente",
     "metadata": {
       "title": "Consultanță crypto 1 la 1",

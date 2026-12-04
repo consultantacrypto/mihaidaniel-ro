@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { ArrowRight, Crown, Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import ConsultancyEmailField from '@/components/consultancy/ConsultancyEmailField';
+import { useConsultancyCheckout } from '@/components/consultancy/useConsultancyCheckout';
 import { trackBuyConsultancy } from '@/lib/analytics';
-import { startCheckout } from '@/lib/checkout';
 
 type ConsultancyPitchProps = {
   title?: string;
@@ -24,22 +25,8 @@ export default function ConsultancyPitch({
   trackingLabel = 'money_page_stripe',
   pageLinkTrackingLabel = 'money_page_consultanta',
 }: ConsultancyPitchProps) {
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleCheckout = async () => {
-    setIsLoading(true);
-    try {
-      await startCheckout('consultancy', trackingLabel);
-    } catch (error) {
-      console.error('[ConsultancyPitch]', error);
-      alert(
-        error instanceof Error
-          ? error.message
-          : 'Plata nu a putut fi inițiată. Încearcă din nou.'
-      );
-      setIsLoading(false);
-    }
-  };
+  const tCommon = useTranslations('common');
+  const checkout = useConsultancyCheckout(trackingLabel);
 
   return (
     <section className="py-20 border-t border-white/5">
@@ -54,17 +41,24 @@ export default function ConsultancyPitch({
             <p className="text-gray-300 text-lg mb-8 max-w-2xl mx-auto leading-relaxed">
               {description}
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <form onSubmit={checkout.submit} className="mx-auto mb-0 flex w-full max-w-md flex-col gap-4">
+              <ConsultancyEmailField
+                id={`consultancy-email-${trackingLabel}`}
+                value={checkout.email}
+                invalid={checkout.invalid}
+                disabled={checkout.isLoading}
+                onChange={checkout.onEmailChange}
+              />
+              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <button
-                type="button"
-                onClick={handleCheckout}
-                disabled={isLoading}
+                type="submit"
+                disabled={checkout.isLoading}
                 className="inline-flex items-center justify-center gap-2 px-10 py-4 bg-gradient-to-r from-yellow-600 to-yellow-500 hover:from-yellow-500 hover:to-yellow-400 disabled:opacity-70 text-black font-black text-lg rounded-xl transition-all"
               >
-                {isLoading ? (
+                {checkout.isLoading ? (
                   <>
                     <Loader2 size={20} className="animate-spin" />
-                    Se procesează...
+                    {tCommon('processing')}
                   </>
                 ) : (
                   <>
@@ -82,7 +76,8 @@ export default function ConsultancyPitch({
                   Vezi detalii complete
                 </Link>
               )}
-            </div>
+              </div>
+            </form>
           </div>
         </div>
       </div>

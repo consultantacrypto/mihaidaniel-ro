@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import ConsultancyEmailField from '@/components/consultancy/ConsultancyEmailField';
+import { useConsultancyCheckout } from '@/components/consultancy/useConsultancyCheckout';
 import { trackBuyConsultancy } from '@/lib/analytics';
-import { startCheckout } from '@/lib/checkout';
 
 type ConsultancyProps = {
   stripeTrackingLabel?: string;
@@ -17,22 +17,9 @@ export default function Consultancy({
   stripeTrackingLabel = 'home_stripe',
   pageTrackingLabel = 'home_consultanta_page',
 }: ConsultancyProps = {}) {
-  const [isLoading, setIsLoading] = useState(false);
   const t = useTranslations('home.consultancy');
   const tCommon = useTranslations('common');
-
-  const handleOpenBooking = async () => {
-    setIsLoading(true);
-    try {
-      await startCheckout('consultancy', stripeTrackingLabel);
-    } catch (error) {
-      console.error('[Consultancy] Checkout error:', error);
-      alert(
-        error instanceof Error ? error.message : tCommon('checkoutError')
-      );
-      setIsLoading(false);
-    }
-  };
+  const checkout = useConsultancyCheckout(stripeTrackingLabel);
 
   return (
     <section id="consultanta" className="py-24 bg-[#050b1d] border-t border-white/5 relative overflow-hidden">
@@ -54,15 +41,21 @@ export default function Consultancy({
                         {t('details')}
                     </p>
 
-                    <div className="pt-2">
+                    <form onSubmit={checkout.submit} className="pt-2 space-y-3">
+                        <ConsultancyEmailField
+                          id={`consultancy-email-${stripeTrackingLabel}`}
+                          value={checkout.email}
+                          invalid={checkout.invalid}
+                          disabled={checkout.isLoading}
+                          onChange={checkout.onEmailChange}
+                        />
                         <button 
-                            type="button"
-                            onClick={handleOpenBooking}
-                            disabled={isLoading}
+                            type="submit"
+                            disabled={checkout.isLoading}
                             aria-label={t('ctaAria')}
                             className="w-full sm:w-auto px-12 py-5 bg-gradient-to-r from-yellow-600 to-yellow-500 hover:from-yellow-500 hover:to-yellow-400 disabled:opacity-70 disabled:cursor-not-allowed text-black font-black text-lg rounded-xl shadow-[0_0_40px_rgba(234,179,8,0.3)] hover:scale-105 disabled:hover:scale-100 transition-transform flex items-center justify-center gap-3 cursor-pointer"
                         >
-                            {isLoading ? (
+                            {checkout.isLoading ? (
                               <>
                                 <Loader2 size={20} className="animate-spin" />
                                 {tCommon('processing')}
@@ -82,7 +75,7 @@ export default function Consultancy({
                               {t('detailsLink')}
                             </Link>
                         </p>
-                    </div>
+                    </form>
                 </div>
 
                 <div className="flex-1 relative w-full lg:max-w-[480px]">

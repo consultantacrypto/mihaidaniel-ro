@@ -1,5 +1,6 @@
 import { captureAttributionFromLocation } from '@/lib/attribution';
-import { trackBuyConsultancy, trackBuyCourse } from '@/lib/analytics';
+import { trackBeginCheckout, trackBuyConsultancy, trackBuyCourse } from '@/lib/analytics';
+import { INVALID_CHECKOUT_EMAIL, parseCustomerEmail } from '@/lib/checkout-email';
 import type { CheckoutProductType } from '@/lib/stripe';
 
 type CheckoutResponse = { url: string };
@@ -7,12 +8,19 @@ type CheckoutErrorResponse = { error: string };
 
 export async function startCheckout(
   type: CheckoutProductType,
-  trackingLabel = 'Stripe'
+  trackingLabel = 'Stripe',
+  options?: { email?: string }
 ): Promise<void> {
+  const email = type === 'consultancy' ? parseCustomerEmail(options?.email) : null;
+  if (type === 'consultancy' && !email) {
+    throw new Error(INVALID_CHECKOUT_EMAIL);
+  }
+
   // Fire-and-forget analytics — NEVER allow it to block the Stripe redirect.
   try {
     if (type === 'consultancy') {
       trackBuyConsultancy(trackingLabel);
+      trackBeginCheckout();
     } else {
       trackBuyCourse(trackingLabel);
     }
@@ -30,7 +38,7 @@ export async function startCheckout(
   const response = await fetch('/api/checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type, attribution }),
+    body: JSON.stringify(email ? { type, attribution, email } : { type, attribution }),
   });
 
   let data: CheckoutResponse | CheckoutErrorResponse;
