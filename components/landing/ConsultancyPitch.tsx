@@ -41,11 +41,11 @@ export default function ConsultancyPitch({
             <p className="text-gray-300 text-lg mb-8 max-w-2xl mx-auto leading-relaxed">
               {description}
             </p>
-            <form onSubmit={checkout.submit} className="mx-auto mb-0 flex w-full max-w-md flex-col gap-4">
+            <form noValidate onSubmit={checkout.submit} className="mx-auto mb-0 flex w-full max-w-md flex-col gap-4">
               <ConsultancyEmailField
                 id={`consultancy-email-${trackingLabel}`}
                 value={checkout.email}
-                invalid={checkout.invalid}
+                issue={checkout.issue}
                 disabled={checkout.isLoading}
                 onChange={checkout.onEmailChange}
               />

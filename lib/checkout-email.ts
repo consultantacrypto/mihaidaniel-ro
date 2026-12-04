@@ -3,6 +3,21 @@ export const CHECKOUT_EMAIL_MAX_LENGTH = 254;
 
 export const INVALID_CHECKOUT_EMAIL = 'Introdu un email valid.';
 
+export type ConsultancyEmailIssue = 'empty' | 'invalid';
+
+/** Empty (or whitespace) versus a typed address the checkout cannot accept. */
+export function consultancyEmailIssue(value: string): ConsultancyEmailIssue | null {
+  if (value.trim() === '') return 'empty';
+  return parseCustomerEmail(value) ? null : 'invalid';
+}
+
+export class CheckoutEmailError extends Error {
+  constructor() {
+    super(INVALID_CHECKOUT_EMAIL);
+    this.name = 'CheckoutEmailError';
+  }
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**

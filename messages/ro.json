@@ -57,7 +57,8 @@
     "checkoutError": "Plata nu a putut fi inițiată. Încearcă din nou.",
     "emailLabel": "Email",
     "emailPlaceholder": "adresa ta de email",
-    "emailInvalid": "Introdu un email valid."
+    "emailEmpty": "Scrie adresa ta de email ca să continui la plată.",
+    "emailInvalid": "Adresa de email nu pare corectă."
   },
   "home": {
     "metadata": {

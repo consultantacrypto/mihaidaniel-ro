@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { markGoogleAnalyticsReady } from './analytics';
+import { CheckoutEmailError } from './checkout-email';
 import { startCheckout } from './checkout';
 import { writeStoredConsent } from './consent';
 import { installTestBrowser, type TestBrowser } from './test-dom';
@@ -26,7 +27,11 @@ describe('startCheckout', () => {
 
     await assert.rejects(
       () => startCheckout('consultancy', 'consultanta_page_stripe', { email: 'nope' }),
-      /email/i
+      (error: unknown) => error instanceof CheckoutEmailError
+    );
+    await assert.rejects(
+      () => startCheckout('consultancy', 'consultanta_page_stripe', { email: '   ' }),
+      (error: unknown) => error instanceof CheckoutEmailError
     );
     assert.equal(called, false);
     assert.equal(
@@ -69,5 +74,21 @@ describe('startCheckout', () => {
     assert.equal(bodies.length, 1);
     assert.match(bodies[0], /"email":"ana@example.com"/);
     assert.equal(browser.location.href, 'https://checkout.stripe.com/c/pay/cs_test_abc');
+  });
+
+  it('turns a 400 email response into CheckoutEmailError', async () => {
+    browser = installTestBrowser();
+    writeStoredConsent('granted', 1_779_000_000_000);
+    markGoogleAnalyticsReady();
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ error: 'Introdu un email valid.' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    await assert.rejects(
+      () => startCheckout('consultancy', 'consultanta_page_stripe', { email: 'ana@example.com' }),
+      (error: unknown) => error instanceof CheckoutEmailError
+    );
   });
 });

@@ -1,11 +1,12 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { ConsultancyEmailIssue } from '@/lib/checkout-email';
 
 type ConsultancyEmailFieldProps = {
   id: string;
   value: string;
-  invalid: boolean;
+  issue: ConsultancyEmailIssue | null;
   disabled?: boolean;
   onChange: (value: string) => void;
 };
@@ -13,12 +14,13 @@ type ConsultancyEmailFieldProps = {
 export default function ConsultancyEmailField({
   id,
   value,
-  invalid,
+  issue,
   disabled = false,
   onChange,
 }: ConsultancyEmailFieldProps) {
   const t = useTranslations('common');
   const errorId = `${id}-error`;
+  const invalid = issue !== null;
 
   return (
     <div className="w-full">
@@ -44,9 +46,9 @@ export default function ConsultancyEmailField({
           invalid ? 'border-red-400/80' : 'border-white/15'
         }`}
       />
-      {invalid ? (
-        <p id={errorId} role="alert" className="mt-1.5 text-sm text-red-300">
-          {t('emailInvalid')}
+      {issue ? (
+        <p id={errorId} role="alert" aria-live="assertive" className="mt-1.5 text-sm text-red-300">
+          {issue === 'empty' ? t('emailEmpty') : t('emailInvalid')}
         </p>
       ) : null}
     </div>
