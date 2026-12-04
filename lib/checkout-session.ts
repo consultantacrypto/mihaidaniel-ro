@@ -42,6 +42,99 @@ export type CheckoutSessionCreateParams = {
 /** Stripe metadata: key ≤ 40, value ≤ 500. https://docs.stripe.com/api/metadata */
 export const STRIPE_METADATA_KEY_MAX = 40;
 export const STRIPE_METADATA_VALUE_MAX = 500;
+/** Path of the page that started checkout. Query and hash are not stored. */
+export const START_PATH_MAX = 200;
+
+const PRODUCTION_HOSTS = new Set(['mihaidaniel.ro', 'www.mihaidaniel.ro']);
+
+function bareHostname(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const first = value.split(',')[0]?.trim();
+  if (!first) return undefined;
+  try {
+    if (first.includes('://')) return new URL(first).hostname.toLowerCase();
+  } catch {
+    return undefined;
+  }
+  const withoutBrackets = first.startsWith('[')
+    ? first.slice(1, first.indexOf(']'))
+    : first.replace(/:\d+$/, '');
+  const host = withoutBrackets.toLowerCase().replace(/\.$/, '');
+  return host || undefined;
+}
+
+function isLocalHost(host: string | undefined): boolean {
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+}
+
+/** Production, the configured site, or the host that received this checkout. */
+export function isOwnCheckoutHost(
+  hostname: string,
+  options?: { baseUrl?: string; requestHost?: string | null }
+): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, '');
+  if (!host || host.includes('..')) return false;
+  if (PRODUCTION_HOSTS.has(host)) return true;
+  const baseHost = bareHostname(options?.baseUrl);
+  const requestHost = bareHostname(options?.requestHost);
+  if (baseHost && host === baseHost) return true;
+  if (requestHost && host === requestHost) return true;
+  return isLocalHost(host) && (isLocalHost(baseHost) || isLocalHost(requestHost));
+}
+
+/**
+ * Pathname only. A client value may include a query or hash; both are cut.
+ * A full URL is kept only when its host is ours.
+ */
+export function sanitizeStartPath(
+  value: unknown,
+  options?: { baseUrl?: string; requestHost?: string | null }
+): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  let cleaned = value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  if (!cleaned) return undefined;
+
+  if (/^[a-z][a-z0-9+.-]*:/i.test(cleaned) || cleaned.startsWith('//')) {
+    let url: URL;
+    try {
+      url = new URL(cleaned);
+    } catch {
+      return undefined;
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+    if (!isOwnCheckoutHost(url.hostname, options)) return undefined;
+    cleaned = url.pathname;
+  } else {
+    const cut = cleaned.search(/[?#]/);
+    if (cut !== -1) cleaned = cleaned.slice(0, cut);
+  }
+
+  if (!cleaned.startsWith('/') || cleaned.startsWith('//')) return undefined;
+  if (/[\\?#]/.test(cleaned) || cleaned.includes('://')) return undefined;
+  return cleaned.slice(0, START_PATH_MAX) || undefined;
+}
+
+/** Client pathname wins. Referer is used only when its host is ours. */
+export function resolveCheckoutStartPath(input: {
+  startPath?: unknown;
+  referer?: string | null;
+  baseUrl?: string;
+  requestHost?: string | null;
+}): string | undefined {
+  const fromClient = sanitizeStartPath(input.startPath, input);
+  if (fromClient) return fromClient;
+  if (!input.referer) return undefined;
+
+  let url: URL;
+  try {
+    url = new URL(input.referer);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+  if (!isOwnCheckoutHost(url.hostname, input)) return undefined;
+  return sanitizeStartPath(url.pathname, input);
+}
 
 /**
  * Manual bonus on the 200 EUR consultation. Not a Stripe product, coupon, or price.
@@ -82,6 +175,11 @@ function assignMetadata(
  * `consent_collection.promotions` is not set. On this API version it is
  * documented as available only to US merchants. Forcing `auto` can make
  * `sessions.create` fail for a non-US account and take the payment button down.
+ *
+ * Metadata also records `business` (`mihaidaniel`), `start_path` (pathname of
+ * the page that started checkout, at most 200 characters, no query or hash),
+ * and `utm_term`. Empty values are omitted. `start_path` prefers the client
+ * body and falls back to the Referer pathname only when that host is ours.
  */
 export function buildCheckoutSessionCreateParams(input: {
   type: CheckoutProductType;
@@ -90,6 +188,9 @@ export function buildCheckoutSessionCreateParams(input: {
   attribution?: Attribution;
   customerEmail?: string;
   locale?: CheckoutLocale;
+  startPath?: unknown;
+  referer?: string | null;
+  requestHost?: string | null;
 }): CheckoutSessionCreateParams {
   const successPath =
     input.locale === 'en'
@@ -112,6 +213,18 @@ export function buildCheckoutSessionCreateParams(input: {
   assignMetadata(metadata, 'utm_medium', attribution.utm_medium);
   assignMetadata(metadata, 'utm_campaign', attribution.utm_campaign);
   assignMetadata(metadata, 'utm_content', attribution.utm_content);
+  assignMetadata(metadata, 'utm_term', attribution.utm_term);
+  assignMetadata(metadata, 'business', 'mihaidaniel');
+  assignMetadata(
+    metadata,
+    'start_path',
+    resolveCheckoutStartPath({
+      startPath: input.startPath,
+      referer: input.referer,
+      baseUrl: input.baseUrl,
+      requestHost: input.requestHost,
+    })
+  );
 
   const params: CheckoutSessionCreateParams = {
     mode: 'payment',
