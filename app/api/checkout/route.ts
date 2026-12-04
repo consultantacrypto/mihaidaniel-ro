@@ -40,12 +40,14 @@ export async function POST(request: Request) {
       attribution: rawAttribution,
       email: rawEmail,
       locale: rawLocale,
+      recoveryConsent: rawRecoveryConsent,
       start_path: rawStartPath,
     } = body as {
       type?: unknown;
       attribution?: unknown;
       email?: unknown;
       locale?: unknown;
+      recoveryConsent?: unknown;
       start_path?: unknown;
     };
 
@@ -85,6 +87,11 @@ export async function POST(request: Request) {
         startPath: rawStartPath,
         referer: request.headers.get('referer'),
         requestHost: request.headers.get('x-forwarded-host') ?? request.headers.get('host'),
+        recoveryConsent: type === 'consultancy' && rawRecoveryConsent === true,
+        recoveryConsentAt:
+          type === 'consultancy' && rawRecoveryConsent === true
+            ? new Date().toISOString()
+            : undefined,
       })
     );
 

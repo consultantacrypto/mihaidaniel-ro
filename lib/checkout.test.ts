@@ -74,6 +74,26 @@ describe('startCheckout', () => {
     assert.equal(bodies.length, 1);
     assert.match(bodies[0], /"email":"ana@example.com"/);
     assert.equal(browser.location.href, 'https://checkout.stripe.com/c/pay/cs_test_abc');
+    assert.equal(bodies[0].includes('recoveryConsent'), false);
+  });
+
+  it('sends recovery consent only when the box is checked', async () => {
+    browser = installTestBrowser();
+    const bodies: string[] = [];
+    globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
+      bodies.push(String(init?.body ?? ''));
+      return new Response(JSON.stringify({ url: 'https://checkout.stripe.com/c/pay/cs_test_abc' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as typeof fetch;
+
+    await startCheckout('consultancy', 'consultanta_page_stripe', {
+      email: 'ana@example.com',
+      recoveryConsent: true,
+    });
+    assert.match(bodies[0] ?? '', /"recoveryConsent":true/);
+    assert.equal(browser.location.href, 'https://checkout.stripe.com/c/pay/cs_test_abc');
   });
 
   it('turns a 400 email response into CheckoutEmailError', async () => {
