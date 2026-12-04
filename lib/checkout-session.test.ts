@@ -7,7 +7,7 @@ import {
   buildCheckoutSessionCreateParams,
   toStripeMetadataValue,
 } from './checkout-session';
-import { EN_CHECKOUT_PRODUCTS, buildCheckoutLineItem } from './stripe';
+import { CHECKOUT_PRODUCTS, buildCheckoutLineItem } from './stripe';
 
 const BASE = 'https://www.mihaidaniel.ro';
 const lineItem = { quantity: 1, price: 'price_consultancy' };
@@ -127,63 +127,97 @@ describe('buildCheckoutSessionCreateParams', () => {
     assert.equal(params.mode, 'payment');
   });
 
-  it('keeps the Romanian consultancy product and uses English copy at the same 200 EUR', () => {
-    const previous = process.env.STRIPE_PRICE_ID_CONSULTANCY;
+  it('uses the same catalog Price ID for EN and RO, and returns EN checkout to /en', () => {
+    const previousConsultancy = process.env.STRIPE_PRICE_ID_CONSULTANCY;
+    const previousCourse = process.env.STRIPE_PRICE_ID_COURSE;
+    const consultancyPrice = 'price_consultancy_catalog';
+    const coursePrice = 'price_course_catalog';
+    process.env.STRIPE_PRICE_ID_CONSULTANCY = consultancyPrice;
+    process.env.STRIPE_PRICE_ID_COURSE = coursePrice;
     try {
-      delete process.env.STRIPE_PRICE_ID_CONSULTANCY;
-      const romanianData = buildCheckoutLineItem('consultancy', 'ro');
-      assert.equal(romanianData.price_data?.product_data.name, 'Consultanță Crypto VIP (1h)');
-      assert.equal(romanianData.price_data?.product_data.description, undefined);
-      assert.equal(romanianData.price_data?.unit_amount, 20000);
+      const romanianConsultancy = buildCheckoutLineItem('consultancy');
+      const englishConsultancy = buildCheckoutLineItem('consultancy');
+      assert.deepEqual(englishConsultancy, romanianConsultancy);
+      assert.equal(englishConsultancy.price, process.env[CHECKOUT_PRODUCTS.consultancy.priceIdEnv]);
+      assert.equal(romanianConsultancy.price, consultancyPrice);
+      assert.equal(englishConsultancy.price, romanianConsultancy.price);
+      assert.equal(englishConsultancy.price_data, undefined);
+      assert.equal(romanianConsultancy.price_data, undefined);
 
-      process.env.STRIPE_PRICE_ID_CONSULTANCY = 'price_consultancy_catalog';
-      const romanian = buildCheckoutLineItem('consultancy', 'ro');
-      assert.equal(romanian.price, 'price_consultancy_catalog');
-      assert.equal(romanian.price_data, undefined);
-
-      const english = buildCheckoutLineItem('consultancy', 'en');
-      assert.equal(english.price, undefined);
-      assert.equal(english.price_data?.currency, 'eur');
-      assert.equal(english.price_data?.unit_amount, 20000);
-      assert.equal(english.price_data?.product_data.name, 'Crypto Consultation');
-      assert.equal(
-        english.price_data?.product_data.description,
-        EN_CHECKOUT_PRODUCTS.consultancy.description
-      );
+      const romanianCourse = buildCheckoutLineItem('course');
+      const englishCourse = buildCheckoutLineItem('course');
+      assert.deepEqual(englishCourse, romanianCourse);
+      assert.equal(englishCourse.price, process.env[CHECKOUT_PRODUCTS.course.priceIdEnv]);
+      assert.equal(englishCourse.price, coursePrice);
+      assert.equal(englishCourse.price_data, undefined);
     } finally {
-      if (previous === undefined) delete process.env.STRIPE_PRICE_ID_CONSULTANCY;
-      else process.env.STRIPE_PRICE_ID_CONSULTANCY = previous;
+      if (previousConsultancy === undefined) delete process.env.STRIPE_PRICE_ID_CONSULTANCY;
+      else process.env.STRIPE_PRICE_ID_CONSULTANCY = previousConsultancy;
+      if (previousCourse === undefined) delete process.env.STRIPE_PRICE_ID_COURSE;
+      else process.env.STRIPE_PRICE_ID_COURSE = previousCourse;
     }
 
-    const params = buildCheckoutSessionCreateParams({
+    const sharedLine = { quantity: 1, price: consultancyPrice };
+    const english = buildCheckoutSessionCreateParams({
       type: 'consultancy',
       baseUrl: BASE,
-      lineItem: buildCheckoutLineItem('consultancy', 'en'),
+      lineItem: sharedLine,
       customerEmail: email,
       locale: 'en',
       attribution: { utm_source: 'x', utm_medium: 'bio', utm_campaign: 'consult' },
     });
-    assert.equal(params.locale, 'en');
-    assert.equal(params.line_items?.[0]?.price_data?.unit_amount, 20000);
-    assert.equal(params.line_items?.[0]?.price_data?.product_data.name, 'Crypto Consultation');
-    assert.equal(params.metadata.bonus, CONSULTANCY_BONUS_METADATA);
-    assert.equal(params.metadata.customer_email, email);
-    assert.equal(params.metadata.utm_source, 'x');
-    assert.equal(params.metadata.utm_medium, 'bio');
-    assert.equal(params.metadata.utm_campaign, 'consult');
-    assert.equal(
-      params.success_url,
-      `${BASE}/consultanta-crypto?success=true&type=consultancy&session_id={CHECKOUT_SESSION_ID}`
-    );
-    assert.equal(params.allow_promotion_codes, true);
-
-    const romanianSession = buildCheckoutSessionCreateParams({
+    const romanian = buildCheckoutSessionCreateParams({
       type: 'consultancy',
       baseUrl: BASE,
-      lineItem,
+      lineItem: sharedLine,
       customerEmail: email,
+      attribution: { utm_source: 'x', utm_medium: 'bio', utm_campaign: 'consult' },
     });
-    assert.equal(romanianSession.locale, undefined);
-    assert.equal('locale' in romanianSession, false);
+
+    assert.equal(english.line_items?.[0]?.price, romanian.line_items?.[0]?.price);
+    assert.equal(english.line_items?.[0]?.price_data, undefined);
+    assert.equal(english.locale, 'en');
+    assert.equal(romanian.locale, undefined);
+    assert.equal('locale' in romanian, false);
+    assert.equal(
+      english.success_url,
+      `${BASE}/en/consultanta-crypto?success=true&type=consultancy&session_id={CHECKOUT_SESSION_ID}`
+    );
+    assert.equal(english.cancel_url, `${BASE}/en/consultanta-crypto?canceled=true`);
+    assert.equal(
+      romanian.success_url,
+      `${BASE}/consultanta-crypto?success=true&type=consultancy&session_id={CHECKOUT_SESSION_ID}`
+    );
+    assert.equal(romanian.cancel_url, `${BASE}/consultanta-crypto?canceled=true`);
+    assert.equal(english.metadata.bonus, romanian.metadata.bonus);
+    assert.equal(english.metadata.customer_email, email);
+    assert.equal(english.metadata.utm_source, 'x');
+    assert.equal(english.allow_promotion_codes, true);
+    assert.equal('consent_collection' in english, false);
+    assert.deepEqual(english.after_expiration, romanian.after_expiration);
+
+    const englishCourse = buildCheckoutSessionCreateParams({
+      type: 'course',
+      baseUrl: BASE,
+      lineItem: { quantity: 1, price: coursePrice },
+      locale: 'en',
+    });
+    const romanianCourse = buildCheckoutSessionCreateParams({
+      type: 'course',
+      baseUrl: BASE,
+      lineItem: { quantity: 1, price: coursePrice },
+    });
+    assert.equal(
+      englishCourse.success_url,
+      `${BASE}/en?success=true&type=course&session_id={CHECKOUT_SESSION_ID}`
+    );
+    assert.equal(englishCourse.cancel_url, `${BASE}/en?canceled=true`);
+    assert.equal(
+      romanianCourse.success_url,
+      `${BASE}/?success=true&type=course&session_id={CHECKOUT_SESSION_ID}`
+    );
+    assert.equal(romanianCourse.cancel_url, `${BASE}/?canceled=true`);
+    assert.equal(englishCourse.locale, 'en');
+    assert.equal(romanianCourse.locale, undefined);
   });
 });

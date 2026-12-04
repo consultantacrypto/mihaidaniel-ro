@@ -71,7 +71,7 @@ export async function POST(request: Request) {
       buildCheckoutSessionCreateParams({
         type,
         baseUrl,
-        lineItem: buildCheckoutLineItem(type, locale),
+        lineItem: buildCheckoutLineItem(type),
         attribution,
         customerEmail,
         locale,

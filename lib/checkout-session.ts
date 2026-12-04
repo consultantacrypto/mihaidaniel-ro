@@ -15,7 +15,6 @@ type CheckoutLineItem = {
     unit_amount: number;
     product_data: {
       name: string;
-      description?: string;
       metadata?: Record<string, string>;
     };
   };
@@ -68,9 +67,10 @@ function assignMetadata(
 
 /**
  * Additive wrapper around the existing Checkout session.
- * Products, prices, mode, promotion codes, and cancel URL stay as they are.
- * The success URL keeps `success=true` and `type`, and appends Stripe's
- * `{CHECKOUT_SESSION_ID}` so the success page can verify the payment.
+ * Products, prices, mode, and promotion codes stay as they are.
+ * Romanian return URLs stay on `/` and `/consultanta-crypto`. English checkout
+ * returns to the same pages under `/en`, and the success URL still appends
+ * Stripe's `{CHECKOUT_SESSION_ID}` so the page can verify the payment.
  *
  * Recovery is set only on the hosted consultancy session. This builder never
  * sets `ui_mode`, and it always sends `success_url` / `cancel_url`, which
@@ -91,7 +91,14 @@ export function buildCheckoutSessionCreateParams(input: {
   customerEmail?: string;
   locale?: CheckoutLocale;
 }): CheckoutSessionCreateParams {
-  const successPath = input.type === 'consultancy' ? '/consultanta-crypto' : '/';
+  const successPath =
+    input.locale === 'en'
+      ? input.type === 'consultancy'
+        ? '/en/consultanta-crypto'
+        : '/en'
+      : input.type === 'consultancy'
+        ? '/consultanta-crypto'
+        : '/';
   const attribution = sanitizeAttribution(input.attribution);
   const metadata: Record<string, string> = { type: input.type };
   const email =
