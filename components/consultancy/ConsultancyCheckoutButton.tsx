@@ -25,11 +25,11 @@ export default function ConsultancyCheckoutButton({
   const checkout = useConsultancyCheckout(trackingLabel);
 
   return (
-    <form onSubmit={checkout.submit} className="flex w-full flex-col gap-3">
+    <form noValidate onSubmit={checkout.submit} className="flex w-full flex-col gap-3">
       <ConsultancyEmailField
         id={`consultancy-email-${trackingLabel}`}
         value={checkout.email}
-        invalid={checkout.invalid}
+        issue={checkout.issue}
         disabled={checkout.isLoading}
         onChange={checkout.onEmailChange}
       />

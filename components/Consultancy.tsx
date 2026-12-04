@@ -41,11 +41,11 @@ export default function Consultancy({
                         {t('details')}
                     </p>
 
-                    <form onSubmit={checkout.submit} className="pt-2 space-y-3">
+                    <form noValidate onSubmit={checkout.submit} className="pt-2 space-y-3">
                         <ConsultancyEmailField
                           id={`consultancy-email-${stripeTrackingLabel}`}
                           value={checkout.email}
-                          invalid={checkout.invalid}
+                          issue={checkout.issue}
                           disabled={checkout.isLoading}
                           onChange={checkout.onEmailChange}
                         />

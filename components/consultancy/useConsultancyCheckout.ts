@@ -3,40 +3,54 @@
 import { FormEvent, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { startCheckout } from '@/lib/checkout';
-import { parseCustomerEmail } from '@/lib/checkout-email';
+import {
+  CheckoutEmailError,
+  consultancyEmailIssue,
+  parseCustomerEmail,
+  type ConsultancyEmailIssue,
+} from '@/lib/checkout-email';
 
 export function useConsultancyCheckout(trackingLabel: string) {
   const tCommon = useTranslations('common');
   const [email, setEmail] = useState('');
-  const [invalid, setInvalid] = useState(false);
+  const [issue, setIssue] = useState<ConsultancyEmailIssue | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const pending = useRef(false);
 
   const onEmailChange = (value: string) => {
     setEmail(value);
-    if (invalid) setInvalid(false);
+    if (issue) setIssue(null);
   };
 
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     if (pending.current) return;
+    const nextIssue = consultancyEmailIssue(email);
+    if (nextIssue) {
+      setIssue(nextIssue);
+      return;
+    }
     const parsed = parseCustomerEmail(email);
     if (!parsed) {
-      setInvalid(true);
+      setIssue('invalid');
       return;
     }
     pending.current = true;
-    setInvalid(false);
+    setIssue(null);
     setIsLoading(true);
     try {
       await startCheckout('consultancy', trackingLabel, { email: parsed });
     } catch (error) {
-      console.error('[consultancy-checkout]', error);
-      alert(error instanceof Error ? error.message : tCommon('checkoutError'));
       pending.current = false;
       setIsLoading(false);
+      if (error instanceof CheckoutEmailError) {
+        setIssue('invalid');
+        return;
+      }
+      console.error('[consultancy-checkout]', error);
+      alert(error instanceof Error ? error.message : tCommon('checkoutError'));
     }
   };
 
-  return { email, invalid, isLoading, onEmailChange, submit };
+  return { email, issue, isLoading, onEmailChange, submit };
 }

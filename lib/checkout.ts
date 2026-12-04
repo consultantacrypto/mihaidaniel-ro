@@ -1,6 +1,6 @@
 import { captureAttributionFromLocation } from '@/lib/attribution';
 import { trackBeginCheckout, trackBuyConsultancy, trackBuyCourse } from '@/lib/analytics';
-import { INVALID_CHECKOUT_EMAIL, parseCustomerEmail } from '@/lib/checkout-email';
+import { CheckoutEmailError, INVALID_CHECKOUT_EMAIL, parseCustomerEmail } from '@/lib/checkout-email';
 import type { CheckoutProductType } from '@/lib/stripe';
 
 type CheckoutResponse = { url: string };
@@ -13,7 +13,7 @@ export async function startCheckout(
 ): Promise<void> {
   const email = type === 'consultancy' ? parseCustomerEmail(options?.email) : null;
   if (type === 'consultancy' && !email) {
-    throw new Error(INVALID_CHECKOUT_EMAIL);
+    throw new CheckoutEmailError();
   }
 
   // Fire-and-forget analytics — NEVER allow it to block the Stripe redirect.
@@ -53,6 +53,9 @@ export async function startCheckout(
       'error' in data && data.error
         ? data.error
         : 'Nu am putut porni plata. Încearcă din nou.';
+    if (response.status === 400 && message === INVALID_CHECKOUT_EMAIL) {
+      throw new CheckoutEmailError();
+    }
     throw new Error(message);
   }
 
