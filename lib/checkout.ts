@@ -9,7 +9,7 @@ type CheckoutErrorResponse = { error: string };
 export async function startCheckout(
   type: CheckoutProductType,
   trackingLabel = 'Stripe',
-  options?: { email?: string; locale?: CheckoutLocale }
+  options?: { email?: string; locale?: CheckoutLocale; recoveryConsent?: boolean }
 ): Promise<void> {
   const email = type === 'consultancy' ? parseCustomerEmail(options?.email) : null;
   if (type === 'consultancy' && !email) {
@@ -45,6 +45,7 @@ export async function startCheckout(
       ...(email ? { email } : {}),
       ...(options?.locale === 'en' ? { locale: 'en' } : {}),
       ...(startPath ? { start_path: startPath } : {}),
+      ...(options?.recoveryConsent === true ? { recoveryConsent: true } : {}),
     }),
   });
 

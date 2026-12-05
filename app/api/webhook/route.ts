@@ -6,6 +6,12 @@ import { buildConsultancyEmailHtml, buildCourseEmailHtml } from '@/lib/purchase-
 import { inboxEmail } from '@/lib/scheduling';
 import { getStripe } from '@/lib/stripe';
 import type { CheckoutProductType } from '@/lib/stripe';
+import {
+  createRecoveryJournal,
+  isRecoveryEmailEnabled,
+  recordConsultancyPayment,
+  scheduleRecoveryEmail,
+} from '@/lib/recovery-email';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -81,6 +87,26 @@ export async function POST(request: Request) {
     );
   }
 
+  if (event.type === 'checkout.session.expired') {
+    const journal = createRecoveryJournal();
+    if (!journal) {
+      console.error('[recovery-email] KV lipsește — reminder neprogramat');
+      return NextResponse.json({ received: true });
+    }
+    try {
+      await scheduleRecoveryEmail(event.data.object, journal, {
+        enabled: isRecoveryEmailEnabled(),
+        log: (eventName, fields) => {
+          console.info(`[recovery-email] ${eventName}`, fields);
+        },
+      });
+    } catch {
+      console.error('[recovery-email] Programarea a eșuat');
+      return NextResponse.json({ received: true }, { status: 500 });
+    }
+    return NextResponse.json({ received: true });
+  }
+
   if (event.type !== 'checkout.session.completed') {
     return NextResponse.json({ received: true });
   }
@@ -89,6 +115,15 @@ export async function POST(request: Request) {
   const customerEmail = session.customer_details?.email;
   const customerName = session.customer_details?.name;
   const productType = session.metadata?.type as CheckoutProductType | undefined;
+
+  if (productType === 'consultancy') {
+    try {
+      const journal = createRecoveryJournal();
+      if (journal) await recordConsultancyPayment(session, journal);
+    } catch {
+      console.error('[recovery-email] Nu am putut nota plata reușită');
+    }
+  }
 
   console.log('[webhook] Plată finalizată:', {
     sessionId: session.id,

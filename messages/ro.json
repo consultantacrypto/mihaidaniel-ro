@@ -58,7 +58,9 @@
     "emailLabel": "Email",
     "emailPlaceholder": "adresa ta de email",
     "emailEmpty": "Scrie adresa ta de email ca să continui la plată.",
-    "emailInvalid": "Adresa de email nu pare corectă."
+    "emailInvalid": "Adresa de email nu pare corectă.",
+    "recoveryConsent": "Sunt de acord ca Mihai Daniel / QuickExit, LLC să îmi trimită un email de reamintire dacă nu finalizez plata consultanței. Mă pot dezabona oricând.",
+    "recoveryPrivacy": "Confidențialitate"
   },
   "home": {
     "metadata": {

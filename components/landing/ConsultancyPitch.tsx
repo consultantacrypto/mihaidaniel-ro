@@ -4,6 +4,7 @@ import { Link } from '@/i18n/navigation';
 import { ArrowRight, Crown, Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import ConsultancyEmailField from '@/components/consultancy/ConsultancyEmailField';
+import ConsultancyRecoveryConsent from '@/components/consultancy/ConsultancyRecoveryConsent';
 import { useConsultancyCheckout } from '@/components/consultancy/useConsultancyCheckout';
 import { trackBuyConsultancy } from '@/lib/analytics';
 
@@ -49,6 +50,12 @@ export default function ConsultancyPitch({
                 issue={checkout.issue}
                 disabled={checkout.isLoading}
                 onChange={checkout.onEmailChange}
+              />
+              <ConsultancyRecoveryConsent
+                id={`recovery-consent-${trackingLabel}`}
+                checked={checkout.recoveryConsent}
+                disabled={checkout.isLoading}
+                onChange={checkout.onRecoveryConsentChange}
               />
               <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <button

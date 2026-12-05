@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import ConsultancyEmailField from '@/components/consultancy/ConsultancyEmailField';
+import ConsultancyRecoveryConsent from '@/components/consultancy/ConsultancyRecoveryConsent';
 import { useConsultancyCheckout } from '@/components/consultancy/useConsultancyCheckout';
 
 type ConsultancyCheckoutButtonProps = {
@@ -32,6 +33,12 @@ export default function ConsultancyCheckoutButton({
         issue={checkout.issue}
         disabled={checkout.isLoading}
         onChange={checkout.onEmailChange}
+      />
+      <ConsultancyRecoveryConsent
+        id={`recovery-consent-${trackingLabel}`}
+        checked={checkout.recoveryConsent}
+        disabled={checkout.isLoading}
+        onChange={checkout.onRecoveryConsentChange}
       />
       <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <button
