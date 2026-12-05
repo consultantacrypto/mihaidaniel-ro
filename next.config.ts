@@ -175,6 +175,20 @@ const nextConfig: NextConfig = {
         destination: '/consultanta-crypto',
         permanent: true,
       },
+      // /consultanta nu e pagină. statusCode 301 (permanent: true emite 308).
+      // Query string-ul e trimis mai departe de Next. Trailing slash-ul e
+      // normalizat deja (trailingSlash nu e setat). /en pentru că pagina țintă
+      // e sub [locale]; /ro nu, pentru că localePrefix e as-needed.
+      {
+        source: '/consultanta',
+        destination: '/consultanta-crypto',
+        statusCode: 301,
+      },
+      {
+        source: '/en/consultanta',
+        destination: '/en/consultanta-crypto',
+        statusCode: 301,
+      },
       ...legacyStiriSlugs.flatMap(([slug, destination]) => [
         toSc(`/stiri/${slug}`, destination),
         toSc(`/en/stiri/${slug}`, destination),
