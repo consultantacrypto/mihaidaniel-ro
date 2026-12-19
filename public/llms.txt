@@ -1,0 +1,51 @@
+# Mihai Daniel
+
+> Site-ul lui Mihai Daniel (cunoscut și ca Daniel Mihai): consultanță crypto, mentorat 1-la-1 și educație financiară pentru investitori serioși din România. Misiunea declarată pe site este educație financiară și analiză, nu ponturi de piață.
+
+Adresa oficială: https://www.mihaidaniel.ro (domeniu .ro). Limba implicită a site-ului este româna. Variantele în engleză sunt la https://www.mihaidaniel.ro/en.
+
+Mihai Daniel este redactor la Știrile Crypto (stirilecrypto.ro). Consultanța de pe mihaidaniel.ro este separată de publicație.
+
+## Secțiuni
+
+- [Acasă](https://www.mihaidaniel.ro/): Consultanță crypto și mentorat. Sesiune privată despre portofoliu, riscuri și deciziile de luat.
+- [Consultanță crypto](https://www.mihaidaniel.ro/consultanta-crypto): Sesiune privată de 60 de minute, 1 la 1, plus analize tehnice livrate pe email.
+- [Curs](https://www.mihaidaniel.ro/curs): Curs de trading crypto cu Mihai Daniel.
+- [Academia Crypto](https://www.mihaidaniel.ro/academie): Ghiduri despre Bitcoin, DeFi, trading și securitate. Termeni explicați clar, cu exemple practice.
+- [Bitcoin (BTC)](https://www.mihaidaniel.ro/academie/ce-este-bitcoin-ghid-complet): Ghidul complet despre Bitcoin din Academia Crypto.
+- [Ethereum (ETH)](https://www.mihaidaniel.ro/academie/ce-este-ethereum-ghid-suprem): Ghid despre Ethereum, platformă pentru aplicații descentralizate.
+- [Hot vs. Cold Wallets](https://www.mihaidaniel.ro/academie/portofele-crypto-hot-vs-cold-ghid): Diferența dintre portofelele hot și cold.
+- [Tokenomics](https://www.mihaidaniel.ro/academie/tokenomics-ghid-market-cap-fdv): Market Cap, FDV și tokenomics.
+- [RSI](https://www.mihaidaniel.ro/academie/rsi-relative-strength-index-explicat): Relative Strength Index explicat.
+- [Ciclul pieței](https://www.mihaidaniel.ro/academie/ciclul-pietei-wyckoff-ghid-faze): Fazele ciclului de piață (Wyckoff).
+- [Managementul riscului](https://www.mihaidaniel.ro/academie/managementul-riscului-matematica-supravietuirii): Managementul riscului în crypto.
+- [Lichiditatea](https://www.mihaidaniel.ro/academie/lichiditatea-explicata-orderbook-slippage-amm): Order book, slippage și AMM.
+- [Stablecoins](https://www.mihaidaniel.ro/academie/stablecoins-ghid-usdt-usdc-dai): USDT, USDC, DAI și monedele stabile.
+- [Legislație și fiscalitate crypto în România](https://www.mihaidaniel.ro/academie/legislatie-fiscalitate-crypto-romania-2026-raport-complet): Raport despre cadrul legal și fiscal din România.
+- [Audit portofoliu](https://www.mihaidaniel.ro/audit-portofoliu): Ghid gratuit de audit al portofoliului crypto, apoi consultanță 1-la-1.
+- [Strategie exit](https://www.mihaidaniel.ro/strategie-exit): Ghid gratuit de strategie de exit pentru Bitcoin.
+- [Verificare portofel crypto](https://www.mihaidaniel.ro/verifica-adresa): Verificare a unei adrese crypto înainte de un transfer. Raport informativ, fără garanție.
+- [Termeni verificare adresă](https://www.mihaidaniel.ro/verifica-adresa/termeni): Termenii raportului de risc pentru adrese crypto.
+- [Confidențialitate verificare adresă](https://www.mihaidaniel.ro/verifica-adresa/confidentialitate): Confidențialitatea serviciului de verificare a adresei.
+- [Despre](https://www.mihaidaniel.ro/despre): Cine este Mihai Daniel: analist și consultant crypto în România, mentorat 1-la-1 și educație de piață.
+- [Contact](https://www.mihaidaniel.ro/contact): Formular și date de contact pentru academie, parteneriate sau întrebări.
+- [Parteneriate](https://www.mihaidaniel.ro/en/partnerships): Media kit și cereri de parteneriat (pagină în engleză).
+- [Termeni și condiții](https://www.mihaidaniel.ro/termeni): Termenii de folosire a mihaidaniel.ro.
+- [Confidențialitate](https://www.mihaidaniel.ro/confidentialitate): Politica de confidențialitate.
+- [Cookie-uri](https://www.mihaidaniel.ro/cookies): Ce cookie-uri folosește site-ul și când pornește analiza traficului.
+
+## De reținut
+
+- Hartă completă: https://www.mihaidaniel.ro/sitemap.xml
+- Articole din academie: https://www.mihaidaniel.ro/academie/{slug}
+- Informațiile de pe mihaidaniel.ro au caracter educativ și nu reprezintă sfaturi financiare. Mihai Daniel nu este consultant financiar acreditat.
+- Consultanța de pe acest site este separată de Știrile Crypto: https://www.stirilecrypto.ro/
+- Profil autor: https://www.stirilecrypto.ro/autori/daniel-mihai
+- Canal YouTube: https://www.youtube.com/@DanielMihaiCrypto
+- Unele linkuri de pe site pot fi linkuri de afiliere. Detalii pe pagina Despre: https://www.mihaidaniel.ro/despre
+- Raportul de verificare a adresei este vândut de QuickExit, LLC. Termeni: https://www.mihaidaniel.ro/verifica-adresa/termeni
+
+## Contact
+
+- https://www.mihaidaniel.ro/contact
+- Email afișat pe site: contact@stirilecrypto.ro
