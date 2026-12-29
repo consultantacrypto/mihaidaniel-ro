@@ -2,12 +2,18 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import Image from 'next/image';
-import { Youtube, Twitter, TrendingUp, Users, Globe2 } from 'lucide-react';
+import { Youtube, Twitter, TrendingUp, Users, Globe2, Linkedin, Video, Store, Globe, Newspaper } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import PartnershipInquiryForm from '@/components/partnerships/PartnershipInquiryForm';
 import OwnedMediaSection from '@/components/partnerships/OwnedMediaSection';
 import { AUDIENCE_STATS, SITE_URL } from '@/lib/seo/constants';
+import {
+  PERSONAL_CHANNELS,
+  QUICKEXIT_CHANNELS,
+  QUICKEXIT_MEDIA_URL,
+  STIRI_AI_URL,
+} from '@/lib/public-channels';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import { buildBreadcrumbSchema } from '@/lib/seo/schemas/breadcrumb';
 import JsonLd from '@/components/JsonLd';
@@ -18,10 +24,10 @@ const PAGE_URL = `${SITE_URL}${PAGE_PATH}`;
 const SPONSORS = ['Binance', 'Bybit', 'OKX'] as const;
 
 const STATS = [
-  { label: 'YouTube', value: '96.6K' },
-  { label: 'TikTok', value: '118K' },
-  { label: 'X (Twitter)', value: '56.7K' },
-  { label: 'LinkedIn', value: '13.2K' },
+  { label: 'YouTube', value: '97.3K' },
+  { label: 'TikTok', value: '117.6K' },
+  { label: 'X (Twitter)', value: '55.3K' },
+  { label: 'LinkedIn', value: '14K' },
   { label: 'Total reach', value: '280K+' },
 ] as const;
 
@@ -140,7 +146,7 @@ export default async function PartnershipsPage({
                   <li>
                     <strong className="text-white">Avg. engagement:</strong>{' '}
                     high comment quality on strategy and macro content (
-                    {AUDIENCE_STATS.totalReach.toLocaleString('en-US')}+ total
+                    {(Math.floor(AUDIENCE_STATS.totalReach / 10000) * 10000).toLocaleString('en-US')}+ total
                     reach).
                   </li>
                 </ul>
@@ -194,9 +200,9 @@ export default async function PartnershipsPage({
                 </p>
               </div>
 
-              <div className="flex gap-4">
+              <div className="flex flex-wrap gap-4">
                 <a
-                  href="https://www.youtube.com/@DanielMihaiCrypto"
+                  href={PERSONAL_CHANNELS.youtube}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-3 rounded-xl border border-white/10 hover:border-red-500/40 text-gray-400 hover:text-red-400 transition-colors"
@@ -205,7 +211,7 @@ export default async function PartnershipsPage({
                   <Youtube size={22} />
                 </a>
                 <a
-                  href="https://x.com/MIhaiDanielWeb3"
+                  href={PERSONAL_CHANNELS.x}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-3 rounded-xl border border-white/10 hover:border-blue-400/40 text-gray-400 hover:text-blue-300 transition-colors"
@@ -214,11 +220,81 @@ export default async function PartnershipsPage({
                   <Twitter size={22} />
                 </a>
                 <a
+                  href={PERSONAL_CHANNELS.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-3 rounded-xl border border-white/10 hover:border-blue-500/40 text-gray-400 hover:text-blue-400 transition-colors"
+                  aria-label="LinkedIn"
+                >
+                  <Linkedin size={22} />
+                </a>
+                <a
                   href={SITE_URL}
                   className="p-3 rounded-xl border border-white/10 hover:border-purple-400/40 text-gray-400 hover:text-purple-300 transition-colors flex items-center gap-2 text-sm font-medium px-4"
                 >
                   <Globe2 size={18} /> mihaidaniel.ro
                 </a>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">
+                  QuickExit
+                </p>
+                <div className="flex flex-wrap gap-4">
+                  <a
+                    href={QUICKEXIT_CHANNELS.site}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3 rounded-xl border border-white/10 hover:border-emerald-400/40 text-gray-400 hover:text-emerald-300 transition-colors"
+                    aria-label="QuickExit — website"
+                  >
+                    <Store size={22} />
+                  </a>
+                  <a
+                    href={QUICKEXIT_CHANNELS.youtube}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3 rounded-xl border border-white/10 hover:border-red-500/40 text-gray-400 hover:text-red-400 transition-colors"
+                    aria-label="QuickExit on YouTube"
+                  >
+                    <Youtube size={22} />
+                  </a>
+                  <a
+                    href={QUICKEXIT_CHANNELS.tiktok}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3 rounded-xl border border-white/10 hover:border-pink-400/40 text-gray-400 hover:text-pink-300 transition-colors"
+                    aria-label="QuickExit on TikTok"
+                  >
+                    <Video size={22} />
+                  </a>
+                  <a
+                    href={QUICKEXIT_CHANNELS.x}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3 rounded-xl border border-white/10 hover:border-blue-400/40 text-gray-400 hover:text-blue-300 transition-colors"
+                    aria-label="QuickExit on X"
+                  >
+                    <Twitter size={22} />
+                  </a>
+                  <a
+                    href={QUICKEXIT_MEDIA_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3 rounded-xl border border-white/10 hover:border-cyan-400/40 text-gray-400 hover:text-cyan-300 transition-colors"
+                    aria-label="QuickExit Media"
+                  >
+                    <Globe size={22} />
+                  </a>
+                  <a
+                    href={STIRI_AI_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3 rounded-xl border border-white/10 hover:border-violet-400/40 text-gray-400 hover:text-violet-300 transition-colors"
+                    aria-label="Știri AI"
+                  >
+                    <Newspaper size={22} />
+                  </a>
+                </div>
               </div>
 
               <div className="relative aspect-video rounded-2xl overflow-hidden border border-white/10 hidden md:block">
