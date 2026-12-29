@@ -17,11 +17,11 @@ export const SAME_AS = [
 ] as const;
 
 export const AUDIENCE_STATS = {
-  totalReach: 280000,
-  youtube: 96600,
-  tiktok: 118000,
-  twitter: 56700,
-  linkedin: 13200,
+  totalReach: 284248,
+  youtube: 97300,
+  tiktok: 117614,
+  twitter: 55334,
+  linkedin: 14000,
 } as const;
 
 export type SchemaLocale = 'ro' | 'en';

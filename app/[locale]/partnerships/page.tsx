@@ -24,10 +24,10 @@ const PAGE_URL = `${SITE_URL}${PAGE_PATH}`;
 const SPONSORS = ['Binance', 'Bybit', 'OKX'] as const;
 
 const STATS = [
-  { label: 'YouTube', value: '96.6K' },
-  { label: 'TikTok', value: '118K' },
-  { label: 'X (Twitter)', value: '56.7K' },
-  { label: 'LinkedIn', value: '13.2K' },
+  { label: 'YouTube', value: '97.3K' },
+  { label: 'TikTok', value: '117.6K' },
+  { label: 'X (Twitter)', value: '55.3K' },
+  { label: 'LinkedIn', value: '14K' },
   { label: 'Total reach', value: '280K+' },
 ] as const;
 
@@ -146,7 +146,7 @@ export default async function PartnershipsPage({
                   <li>
                     <strong className="text-white">Avg. engagement:</strong>{' '}
                     high comment quality on strategy and macro content (
-                    {AUDIENCE_STATS.totalReach.toLocaleString('en-US')}+ total
+                    {(Math.floor(AUDIENCE_STATS.totalReach / 10000) * 10000).toLocaleString('en-US')}+ total
                     reach).
                   </li>
                 </ul>
