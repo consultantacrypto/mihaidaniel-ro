@@ -34,7 +34,14 @@
     "hours": "Luni - Vineri: 09:00 - 18:00",
     "disclaimer": "Informațiile de pe mihaidaniel.ro au caracter educativ și NU reprezintă sfaturi financiare. Investițiile crypto implică riscuri majore. Performanțele trecute nu garantează rezultatele viitoare.",
     "copyright": "Mihai Daniel. Toate drepturile rezervate.",
-    "status": "SYSTEMS OPERATIONAL"
+    "status": "SYSTEMS OPERATIONAL",
+    "quickExitGroup": "QuickExit",
+    "quickExitSite": "QuickExit — site",
+    "quickExitYoutube": "QuickExit pe YouTube",
+    "quickExitTiktok": "QuickExit pe TikTok",
+    "quickExitX": "QuickExit pe X",
+    "quickExitMedia": "QuickExit Media",
+    "stiriAi": "Știri AI"
   },
   "consent": {
     "title": "Cookie-uri",
@@ -85,7 +92,20 @@
       "youtubeLabel": "Subscribers",
       "tiktokLabel": "Followers",
       "twitterLabel": "Twitter (X)",
-      "linkedinLabel": "LinkedIn"
+      "linkedinLabel": "LinkedIn",
+      "quickExitGroup": "QuickExit",
+      "moreChannelsGroup": "Alte canale",
+      "siteLabel": "Site",
+      "youtubeChannelLabel": "YouTube",
+      "tiktokChannelLabel": "TikTok",
+      "xChannelLabel": "X",
+      "stiriAiName": "Știri AI",
+      "quickExitSiteAria": "QuickExit — site",
+      "quickExitYoutubeAria": "QuickExit pe YouTube",
+      "quickExitTiktokAria": "QuickExit pe TikTok",
+      "quickExitXAria": "QuickExit pe X",
+      "quickExitMediaAria": "QuickExit Media",
+      "stiriAiAria": "Știri AI"
     },
     "interviews": {
       "badge": "Hall of Fame Interviews",

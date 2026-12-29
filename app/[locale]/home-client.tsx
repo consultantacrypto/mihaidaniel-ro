@@ -14,7 +14,7 @@ import ScrollProgress from '@/components/ScrollProgress';
 
 const SocialStats = dynamic(() => import('@/components/SocialStats'), {
   loading: () => (
-    <div className="h-24 w-full bg-white/[0.02] border-y border-white/5 animate-pulse" />
+    <div className="h-72 w-full bg-white/[0.02] border-y border-white/5 animate-pulse" />
   ),
 });
 

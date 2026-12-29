@@ -34,7 +34,14 @@
     "hours": "Mon – Fri: 09:00 – 18:00 EET",
     "disclaimer": "Content on mihaidaniel.ro is educational only and does NOT constitute financial advice. Crypto investments carry significant risk. Past performance does not guarantee future results.",
     "copyright": "Mihai Daniel. All rights reserved.",
-    "status": "SYSTEMS OPERATIONAL"
+    "status": "SYSTEMS OPERATIONAL",
+    "quickExitGroup": "QuickExit",
+    "quickExitSite": "QuickExit — website",
+    "quickExitYoutube": "QuickExit on YouTube",
+    "quickExitTiktok": "QuickExit on TikTok",
+    "quickExitX": "QuickExit on X",
+    "quickExitMedia": "QuickExit Media",
+    "stiriAi": "Știri AI"
   },
   "consent": {
     "title": "Cookies",
@@ -85,7 +92,20 @@
       "youtubeLabel": "Subscribers",
       "tiktokLabel": "Followers",
       "twitterLabel": "Twitter (X)",
-      "linkedinLabel": "LinkedIn"
+      "linkedinLabel": "LinkedIn",
+      "quickExitGroup": "QuickExit",
+      "moreChannelsGroup": "More channels",
+      "siteLabel": "Website",
+      "youtubeChannelLabel": "YouTube",
+      "tiktokChannelLabel": "TikTok",
+      "xChannelLabel": "X",
+      "stiriAiName": "Știri AI",
+      "quickExitSiteAria": "QuickExit — website",
+      "quickExitYoutubeAria": "QuickExit on YouTube",
+      "quickExitTiktokAria": "QuickExit on TikTok",
+      "quickExitXAria": "QuickExit on X",
+      "quickExitMediaAria": "QuickExit Media",
+      "stiriAiAria": "Știri AI"
     },
     "interviews": {
       "badge": "Hall of Fame Interviews",

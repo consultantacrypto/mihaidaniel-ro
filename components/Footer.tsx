@@ -4,9 +4,15 @@ import { Link as LocaleLink } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import { trackBuyConsultancy, trackBuyCourse } from '@/lib/analytics';
 import { openConsentSettings } from '@/lib/consent';
-import { Youtube, Twitter, Linkedin, Mail, MapPin, ShieldCheck, Globe, Clock } from 'lucide-react';
+import { Youtube, Twitter, Linkedin, Mail, MapPin, ShieldCheck, Globe, Clock, Video, Store, Newspaper } from 'lucide-react';
 import StirileCryptoAffiliation from '@/components/StirileCryptoAffiliation';
 import { CONTACT_EMAIL } from '@/lib/seo/constants';
+import {
+  PERSONAL_CHANNELS,
+  QUICKEXIT_CHANNELS,
+  QUICKEXIT_MEDIA_URL,
+  STIRI_AI_URL,
+} from '@/lib/public-channels';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -26,10 +32,25 @@ export default function Footer() {
             <p className="text-gray-400 text-sm leading-relaxed">
               {t('tagline')}
             </p>
-            <div className="flex gap-4">
-              <SocialLink href="https://www.youtube.com/@DanielMihaiCrypto" icon={<Youtube size={20} />} label="YouTube" />
-              <SocialLink href="https://x.com/MIhaiDanielWeb3" icon={<Twitter size={20} />} label="Twitter/X" />
-              <SocialLink href="https://www.linkedin.com/in/mihaidanielmarius/" icon={<Linkedin size={20} />} label="LinkedIn" />
+            <div className="flex flex-wrap gap-4">
+              <SocialLink href={PERSONAL_CHANNELS.youtube} icon={<Youtube size={20} />} label="YouTube" />
+              <SocialLink href={PERSONAL_CHANNELS.x} icon={<Twitter size={20} />} label="Twitter/X" />
+              <SocialLink href={PERSONAL_CHANNELS.linkedin} icon={<Linkedin size={20} />} label="LinkedIn" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">
+                {t('quickExitGroup')}
+              </p>
+              <div className="flex flex-wrap gap-4">
+                <SocialLink href={QUICKEXIT_CHANNELS.site} icon={<Store size={20} />} label={t('quickExitSite')} />
+                <SocialLink href={QUICKEXIT_CHANNELS.youtube} icon={<Youtube size={20} />} label={t('quickExitYoutube')} />
+                <SocialLink href={QUICKEXIT_CHANNELS.tiktok} icon={<Video size={20} />} label={t('quickExitTiktok')} />
+                <SocialLink href={QUICKEXIT_CHANNELS.x} icon={<Twitter size={20} />} label={t('quickExitX')} />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-4">
+              <SocialLink href={QUICKEXIT_MEDIA_URL} icon={<Globe size={20} />} label={t('quickExitMedia')} />
+              <SocialLink href={STIRI_AI_URL} icon={<Newspaper size={20} />} label={t('stiriAi')} />
             </div>
           </div>
 

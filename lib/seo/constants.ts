@@ -1,3 +1,5 @@
+import { EXTRA_SAME_AS, PERSONAL_CHANNELS } from '@/lib/public-channels';
+
 export const SITE_URL = 'https://www.mihaidaniel.ro';
 
 export const PERSON_ID = `${SITE_URL}/#person`;
@@ -7,10 +9,11 @@ export const WEBSITE_ID = `${SITE_URL}/#website`;
 export const CONTACT_EMAIL = 'contact@stirilecrypto.ro';
 
 export const SAME_AS = [
-  'https://www.youtube.com/@DanielMihaiCrypto',
-  'https://x.com/MIhaiDanielWeb3',
-  'https://www.tiktok.com/@mihaidanielmarius',
-  'https://www.linkedin.com/in/mihaidanielmarius/',
+  PERSONAL_CHANNELS.youtube,
+  PERSONAL_CHANNELS.x,
+  PERSONAL_CHANNELS.tiktok,
+  PERSONAL_CHANNELS.linkedin,
+  ...EXTRA_SAME_AS,
 ] as const;
 
 export const AUDIENCE_STATS = {
