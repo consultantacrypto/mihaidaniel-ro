@@ -1,7 +1,7 @@
 'use client';
 
 import { Link as LocaleLink } from '@/i18n/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { trackBuyConsultancy, trackBuyCourse } from '@/lib/analytics';
 import { openConsentSettings } from '@/lib/consent';
 import { Youtube, Twitter, Linkedin, Mail, MapPin, ShieldCheck, Globe, Clock, Video, Store, Newspaper } from 'lucide-react';
@@ -17,6 +17,7 @@ import {
 export default function Footer() {
   const currentYear = new Date().getFullYear();
   const t = useTranslations('footer');
+  const isEn = useLocale() === 'en';
 
   return (
     <footer className="bg-[#020617] border-t border-white/5 pt-16 pb-8 font-[var(--font-inter)] mt-auto">
@@ -52,6 +53,14 @@ export default function Footer() {
               <SocialLink href={QUICKEXIT_MEDIA_URL} icon={<Globe size={20} />} label={t('quickExitMedia')} />
               <SocialLink href={STIRI_AI_URL} icon={<Newspaper size={20} />} label={t('stiriAi')} />
             </div>
+            <p className="text-sm text-gray-400">
+              <a
+                href={isEn ? 'https://quickexitmedia.com/en/about' : 'https://quickexitmedia.com/despre'}
+                className="hover:text-blue-400 transition-colors"
+              >
+                {isEn ? 'About QuickExit Media' : 'Despre QuickExit Media'}
+              </a>
+            </p>
           </div>
 
           <div>
