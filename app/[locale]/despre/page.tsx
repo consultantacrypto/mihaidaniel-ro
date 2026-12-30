@@ -53,7 +53,14 @@ export async function generateMetadata({
   });
 }
 
-export default function AboutPage() {
+export default async function AboutPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const isEn = locale === 'en';
+
   return (
     <div className="min-h-screen bg-[#02050a] text-white font-sans selection:bg-blue-500/30">
       <Navbar />
@@ -91,6 +98,31 @@ export default function AboutPage() {
                     Într-o lume plină de &quot;experți&quot; care îți promit îmbogățirea peste noapte, misiunea mea este diferită: <strong>Educație Financiară Brută & Analiză Instituțională.</strong> Nu vând vise, vând claritate.
                 </p>
                 <StirileCryptoAffiliation className="text-gray-400 text-lg mb-8 leading-relaxed" />
+                <p className="text-gray-400 text-lg mb-8 leading-relaxed">
+                    {isEn ? (
+                      <>
+                        I am the founder of QuickExit. QuickExit, LLC also operates{' '}
+                        <a
+                          href="https://quickexitmedia.com/en/about"
+                          className="text-blue-400 underline underline-offset-2 hover:text-blue-300"
+                        >
+                          QuickExit Media
+                        </a>
+                        , the media studio for real estate and premium cars.
+                      </>
+                    ) : (
+                      <>
+                        Sunt fondatorul QuickExit. Compania QuickExit, LLC operează și{' '}
+                        <a
+                          href="https://quickexitmedia.com/despre"
+                          className="text-blue-400 underline underline-offset-2 hover:text-blue-300"
+                        >
+                          QuickExit Media
+                        </a>
+                        , studioul media pentru imobiliare și mașini premium.
+                      </>
+                    )}
+                </p>
                 
                 <div className="grid grid-cols-2 gap-4">
                     <div className="bg-[#0b1221] p-4 rounded-xl border border-white/5">
