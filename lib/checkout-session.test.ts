@@ -387,3 +387,45 @@ describe('buildCheckoutSessionCreateParams', () => {
     assert.equal('start_path' in foreignHost.metadata, false);
   });
 });
+
+describe('checkout source: ref and landing_path', () => {
+  it('stores ref and landing_path in metadata and ref in client_reference_id', () => {
+    const params = buildCheckoutSessionCreateParams({
+      type: 'consultancy',
+      baseUrl: BASE,
+      lineItem,
+      customerEmail: email,
+      startPath: '/consultanta-crypto',
+      attribution: {
+        utm_source: 'cto-test',
+        utm_campaign: 'consultanta-1on1',
+        utm_content: 'clip-1',
+        ref: 'bio',
+        landing_path: '/?utm_source=cto-test',
+      },
+    });
+    assert.equal(params.metadata.utm_source, 'cto-test');
+    assert.equal(params.metadata.utm_campaign, 'consultanta-1on1');
+    assert.equal(params.metadata.utm_content, 'clip-1');
+    assert.equal(params.metadata.ref, 'bio');
+    assert.equal(params.metadata.landing_path, '/');
+    assert.equal(params.metadata.customer_email, email);
+    assert.equal(
+      params.client_reference_id,
+      'source:cto-test|campaign:consultanta-1on1|content:clip-1|ref:bio'
+    );
+    assert.equal('consent_collection' in params, false);
+  });
+
+  it('keeps landing_path when the visit has no campaign', () => {
+    const params = buildCheckoutSessionCreateParams({
+      type: 'consultancy',
+      baseUrl: BASE,
+      lineItem,
+      customerEmail: email,
+      attribution: { landing_path: '/consultanta-crypto' },
+    });
+    assert.equal(params.metadata.landing_path, '/consultanta-crypto');
+    assert.equal(params.client_reference_id, undefined);
+  });
+});

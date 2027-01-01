@@ -9,7 +9,7 @@ export type TestBrowser = {
   storage: Map<string, string>;
   session: Map<string, string>;
   cookies: Map<string, string>;
-  location: { protocol: string; search: string; href: string };
+  location: { protocol: string; search: string; href: string; pathname?: string };
   restore: () => void;
 };
 
