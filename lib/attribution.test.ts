@@ -15,10 +15,11 @@ import {
   sanitizeAttribution,
   syncAttributionWithConsent,
   toClientReferenceId,
+  CHECKOUT_LANDING_SESSION_KEY,
 } from './attribution';
 
 describe('sanitizeAttribution', () => {
-  it('keeps the UTM fields, including utm_term, and drops anything else', () => {
+  it('keeps the UTM fields, including utm_term, plus ref, and drops anything else', () => {
     const attr = sanitizeAttribution({
       utm_source: 'x',
       utm_medium: 'bio',
@@ -26,6 +27,7 @@ describe('sanitizeAttribution', () => {
       utm_content: 'pin-v1',
       utm_term: 'wallet',
       ref: 'nope',
+      other: 'drop',
     });
     assert.deepEqual(attr, {
       utm_source: 'x',
@@ -33,6 +35,7 @@ describe('sanitizeAttribution', () => {
       utm_campaign: 'consult',
       utm_content: 'pin-v1',
       utm_term: 'wallet',
+      ref: 'nope',
     });
   });
 
@@ -153,5 +156,61 @@ describe('toClientReferenceId', () => {
       utm_content: 'c'.repeat(120),
     });
     assert.ok(longId && longId.length <= 200);
+  });
+});
+
+describe('first touch, ref and landing path', () => {
+  let browser: TestBrowser;
+  afterEach(() => {
+    browser.restore();
+  });
+
+  it('keeps the first campaign when a later URL carries other UTMs', () => {
+    browser = installTestBrowser();
+    browser.location.pathname = '/';
+    browser.location.search =
+      '?utm_source=youtube&utm_medium=video&utm_campaign=consultanta-1on1&utm_content=clip-a';
+    captureAttributionFromLocation();
+    delete window.__mdAttribution;
+    browser.location.pathname = '/consultanta-crypto';
+    browser.location.search = '?utm_source=facebook&utm_campaign=alt';
+    const kept = captureAttributionFromLocation();
+    assert.equal(kept.utm_source, 'youtube');
+    assert.equal(kept.utm_campaign, 'consultanta-1on1');
+    assert.equal(kept.utm_content, 'clip-a');
+    assert.equal(kept.landing_path, '/');
+  });
+
+  it('captures ref and the landing path, and keeps them across navigation', () => {
+    browser = installTestBrowser();
+    browser.location.pathname = '/consultanta-crypto';
+    browser.location.search = '?ref=bio-tiktok';
+    const first = captureAttributionFromLocation();
+    assert.equal(first.ref, 'bio-tiktok');
+    delete window.__mdAttribution;
+    browser.location.search = '';
+    browser.location.pathname = '/en/consultanta-crypto';
+    const kept = captureAttributionFromLocation();
+    assert.equal(kept.ref, 'bio-tiktok');
+    assert.equal(kept.landing_path, '/consultanta-crypto');
+    assert.equal(browser.session.get(CHECKOUT_LANDING_SESSION_KEY), '/consultanta-crypto');
+    assert.equal(browser.cookies.has(ATTRIBUTION_COOKIE), false);
+  });
+
+  it('records the landing path even without any campaign', () => {
+    browser = installTestBrowser();
+    browser.location.pathname = '/consultanta-crypto';
+    browser.location.search = '';
+    const attr = captureAttributionFromLocation();
+    assert.equal(attr.landing_path, '/consultanta-crypto');
+    assert.equal(hasAttribution(attr), false);
+  });
+
+  it('adds ref to the compact client_reference_id', () => {
+    assert.equal(
+      toClientReferenceId({ utm_source: 'youtube', ref: 'bio' }),
+      'source:youtube|ref:bio'
+    );
+    assert.equal(toClientReferenceId({ ref: 'bio' }), 'ref:bio');
   });
 });

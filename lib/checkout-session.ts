@@ -219,6 +219,8 @@ export function buildCheckoutSessionCreateParams(input: {
   assignMetadata(metadata, 'utm_campaign', attribution.utm_campaign);
   assignMetadata(metadata, 'utm_content', attribution.utm_content);
   assignMetadata(metadata, 'utm_term', attribution.utm_term);
+  assignMetadata(metadata, 'ref', attribution.ref);
+  assignMetadata(metadata, 'landing_path', attribution.landing_path);
   assignMetadata(metadata, 'business', 'mihaidaniel');
   assignMetadata(
     metadata,

@@ -9,12 +9,19 @@ export const UTM_KEYS = [
 ] as const;
 
 export type UtmKey = (typeof UTM_KEYS)[number];
-export type Attribution = Partial<Record<UtmKey, string>>;
+export type Attribution = Partial<Record<UtmKey, string>> & {
+  /** Parametrul `ref` din URL (ex. ?ref=bio). */
+  ref?: string;
+  /** Prima pagină văzută în această vizită, doar pathname. */
+  landing_path?: string;
+};
 
 export const ATTRIBUTION_COOKIE = 'md_utm';
 export const ATTRIBUTION_STORAGE_KEY = 'md_utm';
 /** Tab-scoped copy so a later page in the same visit can still stamp Stripe. */
 export const CHECKOUT_UTM_SESSION_KEY = 'md_utm_session';
+/** Prima pagină a vizitei (pathname), păstrată în tab. */
+export const CHECKOUT_LANDING_SESSION_KEY = 'md_landing_session';
 export const ATTRIBUTION_MAX_AGE_SECONDS = 60 * 60 * 24 * 90;
 
 const MAX_VALUE_LENGTH = 120;
@@ -34,12 +41,26 @@ export function sanitizeAttribution(input: unknown): Attribution {
     const value = sanitizeUtmValue(source[key]);
     if (value) result[key] = value;
   }
+  const ref = sanitizeUtmValue(source.ref);
+  if (ref) result.ref = ref;
+  const landing = sanitizeLandingPath(source.landing_path);
+  if (landing) result.landing_path = landing;
   return result;
+}
+
+/** Pathname intern, fără query/hash. */
+export function sanitizeLandingPath(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  let cleaned = value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  const cut = cleaned.search(/[?#]/);
+  if (cut !== -1) cleaned = cleaned.slice(0, cut);
+  if (!cleaned.startsWith('/') || cleaned.startsWith('//') || cleaned.includes('\\')) return undefined;
+  return cleaned.slice(0, 200) || undefined;
 }
 
 export function hasAttribution(attr: Attribution | null | undefined): boolean {
   if (!attr) return false;
-  return UTM_KEYS.some((key) => Boolean(attr[key]));
+  return UTM_KEYS.some((key) => Boolean(attr[key])) || Boolean(attr.ref);
 }
 
 export function serializeAttribution(attr: Attribution): string {
@@ -48,6 +69,8 @@ export function serializeAttribution(attr: Attribution): string {
     const value = attr[key];
     if (value) params.set(key, value);
   }
+  if (attr.ref) params.set('ref', attr.ref);
+  if (attr.landing_path) params.set('landing_path', attr.landing_path);
   return params.toString();
 }
 
@@ -59,6 +82,10 @@ export function parseAttributionValue(value: string | null | undefined): Attribu
     const found = params.get(key);
     if (found) raw[key] = found;
   }
+  const ref = params.get('ref');
+  if (ref) raw.ref = ref;
+  const landing = params.get('landing_path');
+  if (landing) raw.landing_path = landing;
   return sanitizeAttribution(raw);
 }
 
@@ -87,7 +114,12 @@ export function resolveRequestAttribution(
 ): Attribution {
   const fromBody = sanitizeAttribution(bodyAttribution);
   if (hasAttribution(fromBody)) return fromBody;
-  return attributionFromCookieHeader(cookieHeader);
+  const fromCookie = attributionFromCookieHeader(cookieHeader);
+  // Fără UTM/ref: păstrăm totuși prima pagină trimisă de client.
+  if (fromBody.landing_path && !fromCookie.landing_path) {
+    return { ...fromCookie, landing_path: fromBody.landing_path };
+  }
+  return fromCookie;
 }
 
 /**
@@ -96,10 +128,10 @@ export function resolveRequestAttribution(
  */
 export function toClientReferenceId(attr: Attribution | undefined): string | undefined {
   if (!hasAttribution(attr) || !attr) return undefined;
-  const compact = UTM_KEYS.filter((key) => attr[key])
-    .map((key) => `${key.slice(4)}:${attr[key]!.replace(/[|;]/g, '')}`)
-    .join('|')
-    .slice(0, 200);
+  const parts = UTM_KEYS.filter((key) => attr[key])
+    .map((key) => `${key.slice(4)}:${attr[key]!.replace(/[|;]/g, '')}`);
+  if (attr.ref) parts.push(`ref:${attr.ref.replace(/[|;]/g, '')}`);
+  const compact = parts.join('|').slice(0, 200);
   return compact || undefined;
 }
 
@@ -191,17 +223,54 @@ export function syncAttributionWithConsent(): void {
   if (hasAttribution(memory)) persistAttribution(memory);
 }
 
+function readSessionLanding(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    return sanitizeLandingPath(
+      window.sessionStorage.getItem(CHECKOUT_LANDING_SESSION_KEY)
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+/** Prima pagină a vizitei: cea salvată în tab, altfel pagina curentă (și o salvăm). */
+function firstLandingPath(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const saved = readSessionLanding();
+  if (saved) return saved;
+  const current = sanitizeLandingPath(window.location.pathname);
+  if (current) {
+    try {
+      window.sessionStorage.setItem(CHECKOUT_LANDING_SESSION_KEY, current);
+    } catch {
+      // Private mode or blocked storage.
+    }
+  }
+  return current;
+}
+
+function withLanding(attr: Attribution): Attribution {
+  const landing = attr.landing_path ?? firstLandingPath();
+  return landing ? { ...attr, landing_path: landing } : attr;
+}
+
 /**
- * Last touch: a landing URL that carries any utm_* replaces the stored set.
- * A later page without UTMs keeps what was already stored.
+ * First touch: primul URL cu utm_* sau ref din vizită rămâne sursa.
+ * Un URL ulterior cu alți parametri nu îl înlocuiește; o pagină fără parametri
+ * păstrează ce era salvat. `landing_path` este prima pagină văzută în tab.
  */
 export function captureAttributionFromLocation(): Attribution {
   if (typeof window === 'undefined') return {};
+  const landing = firstLandingPath();
+  const stored = readStoredAttribution();
+  if (hasAttribution(stored)) return withLanding(stored);
   const fromUrl = parseAttributionValue(window.location.search);
   if (hasAttribution(fromUrl)) {
-    persistAttribution(fromUrl);
-    writeSessionAttribution(fromUrl);
-    return fromUrl;
+    const first = landing ? { ...fromUrl, landing_path: landing } : fromUrl;
+    persistAttribution(first);
+    writeSessionAttribution(first);
+    return first;
   }
-  return readStoredAttribution();
+  return withLanding(stored);
 }
