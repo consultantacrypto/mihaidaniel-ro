@@ -1,5 +1,10 @@
 import { captureAttributionFromLocation } from '@/lib/attribution';
-import { trackBeginCheckout, trackBuyConsultancy, trackBuyCourse } from '@/lib/analytics';
+import {
+  trackBeginCheckout,
+  trackBuyConsultancy,
+  trackBuyCourse,
+  waitForGoogleAnalytics,
+} from '@/lib/analytics';
 import { CheckoutEmailError, INVALID_CHECKOUT_EMAIL, parseCustomerEmail } from '@/lib/checkout-email';
 import type { CheckoutLocale, CheckoutProductType } from '@/lib/stripe';
 
@@ -20,10 +25,10 @@ export async function startCheckout(
   try {
     if (type === 'consultancy') {
       trackBuyConsultancy(trackingLabel);
-      trackBeginCheckout();
     } else {
       trackBuyCourse(trackingLabel);
     }
+    trackBeginCheckout(type);
   } catch (error) {
     console.error('[checkout] Tracking failed (ignored):', error);
   }
@@ -65,6 +70,13 @@ export async function startCheckout(
       throw new CheckoutEmailError();
     }
     throw new Error(message);
+  }
+
+  // Give a still-loading GA4 a short moment to deliver begin_checkout.
+  try {
+    await waitForGoogleAnalytics();
+  } catch (error) {
+    console.error('[checkout] GA wait failed (ignored):', error);
   }
 
   window.location.href = data.url;
