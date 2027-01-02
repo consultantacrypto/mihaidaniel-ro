@@ -6,6 +6,7 @@ import {
   toClientReferenceId,
   type Attribution,
 } from './attribution';
+import { assignGaCheckoutMetadata, type GaCheckoutStamp } from './ga4-mp';
 import type { CheckoutLocale, CheckoutProductType } from './stripe';
 
 type CheckoutLineItem = {
@@ -196,6 +197,8 @@ export function buildCheckoutSessionCreateParams(input: {
   recoveryConsent?: boolean;
   /** ISO-8601 consent time. Used only when recoveryConsent is true. */
   recoveryConsentAt?: string;
+  /** Analytics consent (and GA client id) read from the checkout request cookies. */
+  gaStamp?: GaCheckoutStamp;
 }): CheckoutSessionCreateParams {
   const successPath =
     input.locale === 'en'
@@ -222,6 +225,7 @@ export function buildCheckoutSessionCreateParams(input: {
   assignMetadata(metadata, 'ref', attribution.ref);
   assignMetadata(metadata, 'landing_path', attribution.landing_path);
   assignMetadata(metadata, 'business', 'mihaidaniel');
+  assignGaCheckoutMetadata(metadata, input.gaStamp);
   assignMetadata(
     metadata,
     'start_path',

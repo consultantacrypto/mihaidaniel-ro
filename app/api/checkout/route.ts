@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { resolveRequestAttribution } from '@/lib/attribution';
 import { checkoutEmailRejection, parseCustomerEmail } from '@/lib/checkout-email';
+import { readConsentFromCookieHeader } from '@/lib/consent';
+import { gaCheckoutStamp } from '@/lib/ga4-mp';
 import { buildCheckoutSessionCreateParams } from '@/lib/checkout-session';
 import {
   getStripe,
@@ -76,6 +78,19 @@ export async function POST(request: Request) {
       console.error('[checkout] Atribuirea UTM a fost ignorată:', error);
     }
 
+    // Stamp the analytics choice so the Stripe webhook can send purchase to GA4
+    // only for visitors who accepted analytics. Never blocks the payment.
+    let gaStamp;
+    try {
+      const cookieHeader = request.headers.get('cookie');
+      gaStamp = gaCheckoutStamp(
+        readConsentFromCookieHeader(cookieHeader)?.analytics ?? null,
+        cookieHeader
+      );
+    } catch (error) {
+      console.error('[checkout] Consimțământul GA a fost ignorat:', error);
+    }
+
     const session = await getStripe().checkout.sessions.create(
       buildCheckoutSessionCreateParams({
         type,
@@ -92,6 +107,7 @@ export async function POST(request: Request) {
           type === 'consultancy' && rawRecoveryConsent === true
             ? new Date().toISOString()
             : undefined,
+        gaStamp,
       })
     );
 

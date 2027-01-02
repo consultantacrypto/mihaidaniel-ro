@@ -111,4 +111,78 @@ describe('startCheckout', () => {
       (error: unknown) => error instanceof CheckoutEmailError
     );
   });
+
+  it('sends begin_checkout for the course with EUR 250', async () => {
+    browser = installTestBrowser();
+    writeStoredConsent('granted', 1_779_000_000_000);
+    markGoogleAnalyticsReady();
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ url: 'https://checkout.stripe.com/c/pay/cs_test_course' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    await startCheckout('course', 'home_stripe');
+
+    const begins = browser.calls.filter(
+      (call) => call[0] === 'event' && call[1] === 'begin_checkout'
+    );
+    assert.equal(begins.length, 1);
+    const params = begins[0]?.[2] as {
+      currency: string;
+      value: number;
+      transport_type?: string;
+      items: Array<{ item_id: string; price: number; quantity: number }>;
+    };
+    assert.equal(params.currency, 'EUR');
+    assert.equal(params.value, 250);
+    assert.equal(params.transport_type, 'beacon');
+    assert.equal(params.items[0]?.item_id, 'course');
+    assert.equal(params.items[0]?.price, 250);
+    assert.equal(
+      browser.calls.filter((call) => call[0] === 'event' && call[1] === 'click_buy_course').length,
+      1
+    );
+    assert.equal(browser.location.href, 'https://checkout.stripe.com/c/pay/cs_test_course');
+  });
+
+  it('does not send course begin_checkout without analytics consent', async () => {
+    browser = installTestBrowser();
+    writeStoredConsent('denied', 1_779_000_000_000);
+    markGoogleAnalyticsReady();
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ url: 'https://checkout.stripe.com/c/pay/cs_test_course' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const started = Date.now();
+    await startCheckout('course', 'home_stripe');
+    assert.ok(Date.now() - started < 1000, 'no GA wait without consent');
+    assert.equal(
+      browser.calls.filter((call) => call[0] === 'event' && call[1] === 'begin_checkout').length,
+      0
+    );
+    assert.equal(browser.location.href, 'https://checkout.stripe.com/c/pay/cs_test_course');
+  });
+
+  it('delivers a queued consultancy begin_checkout before redirecting when GA4 loads late', async () => {
+    browser = installTestBrowser();
+    writeStoredConsent('granted', 1_779_000_000_000);
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ url: 'https://checkout.stripe.com/c/pay/cs_test_abc' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const count = () =>
+      browser.calls.filter((call) => call[0] === 'event' && call[1] === 'begin_checkout').length;
+    const pending = startCheckout('consultancy', 'consultanta_page_stripe', {
+      email: 'ana@example.com',
+    });
+    setTimeout(() => markGoogleAnalyticsReady(), 150);
+    await pending;
+    assert.equal(count(), 1);
+    assert.equal(browser.location.href, 'https://checkout.stripe.com/c/pay/cs_test_abc');
+  });
 });

@@ -4,6 +4,7 @@ import { Resend } from 'resend';
 import { getContactChannels } from '@/lib/contact-channels';
 import { buildConsultancyEmailHtml, buildCourseEmailHtml } from '@/lib/purchase-email';
 import { inboxEmail } from '@/lib/scheduling';
+import { sendGaPurchaseFromWebhook } from '@/lib/ga4-mp';
 import { getStripe } from '@/lib/stripe';
 import type { CheckoutProductType } from '@/lib/stripe';
 import {
@@ -107,6 +108,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true });
   }
 
+  if (event.type === 'checkout.session.async_payment_succeeded') {
+    // Delayed payment methods: only the GA4 purchase (no email change here).
+    await sendGaPurchaseFromWebhook(event.data.object as Stripe.Checkout.Session);
+    return NextResponse.json({ received: true });
+  }
+
   if (event.type !== 'checkout.session.completed') {
     return NextResponse.json({ received: true });
   }
@@ -149,6 +156,11 @@ export async function POST(request: Request) {
   } else {
     console.warn('[webhook] Email sau tip produs lipsă — email ne trimis');
   }
+
+  // GA4 purchase via Measurement Protocol. No-op without GA4_API_SECRET, sent
+  // only when the checkout was stamped with analytics consent granted.
+  // Never throws, so the webhook answer and the email stay as before.
+  await sendGaPurchaseFromWebhook(session);
 
   return NextResponse.json({ received: true });
 }

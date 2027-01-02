@@ -1,5 +1,9 @@
 import { hasAnalyticsConsent, onConsentChange, readStoredConsent } from '@/lib/consent';
-import { CHECKOUT_CURRENCY, CHECKOUT_PRODUCTS } from '@/lib/stripe';
+import {
+  CHECKOUT_CURRENCY,
+  CHECKOUT_PRODUCTS,
+  type CheckoutProductType,
+} from '@/lib/stripe';
 
 type GtagParamValue =
   | string
@@ -102,12 +106,66 @@ export function consultancyBeginCheckoutParams(): {
   };
 }
 
+/** List price of a checkout product (course 250 EUR, consultancy 200 EUR). */
+export function beginCheckoutParams(type: CheckoutProductType): {
+  currency: string;
+  value: number;
+  items: Array<{
+    item_id: string;
+    item_name: string;
+    price: number;
+    quantity: number;
+  }>;
+} {
+  const value = CHECKOUT_PRODUCTS[type].unitAmount / 100;
+  return {
+    currency: CHECKOUT_CURRENCY.toUpperCase(),
+    value,
+    items: [
+      {
+        item_id: type,
+        item_name: CHECKOUT_PRODUCTS[type].name,
+        price: value,
+        quantity: 1,
+      },
+    ],
+  };
+}
+
 /**
- * GA4 begin_checkout for the 200 EUR consultation.
+ * GA4 begin_checkout for the course (250 EUR) or the consultation (200 EUR).
  * One call per valid submit. The existing consent gate still applies.
+ * transport_type beacon lets the hit leave even though the page redirects to Stripe.
  */
-export function trackBeginCheckout(): void {
-  trackEvent('begin_checkout', consultancyBeginCheckoutParams());
+export function trackBeginCheckout(type: CheckoutProductType = 'consultancy'): void {
+  trackEvent('begin_checkout', {
+    ...beginCheckoutParams(type),
+    transport_type: 'beacon',
+  });
+}
+
+const GA_READY_WAIT_MS = 1500;
+const GA_READY_POLL_MS = 50;
+
+/**
+ * Resolves once GA4 has loaded, or after timeoutMs. Used right before the
+ * redirect to Stripe so a begin_checkout queued while gtag.js was still
+ * loading is delivered instead of being lost with the page.
+ * Resolves at once without consent or when GA4 is already ready.
+ */
+export function waitForGoogleAnalytics(timeoutMs = GA_READY_WAIT_MS): Promise<void> {
+  if (typeof window === 'undefined' || !analyticsAllowed() || window.__mdGaReady) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (window.__mdGaReady || !analyticsAllowed() || Date.now() - started >= timeoutMs) {
+        clearInterval(timer);
+        resolve();
+      }
+    }, GA_READY_POLL_MS);
+  });
 }
 
 /** Stripe / Calendly / purchase intent — consultanță VIP */
